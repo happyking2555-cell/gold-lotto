@@ -66,17 +66,17 @@ function hasThree(nums){return nums.some((n,i)=>i<4&&nums[i+1]===n+1&&nums[i+2]=
 function makeOne(){
 let pool=Array.from({length:45},(_,i)=>i+1).filter(n=>!excluded.includes(n)&&!fixed.includes(n));
 if(fixed.length>6||45-excluded.length<6||fixed.length+excluded.length>45)return null;
-let code=$('distCode').value.trim(),chosen=[...fixed];
-if(code&&(!/^\d{5}$/.test(code)||[...code].reduce((a,b)=>a+ +b,0)!==6))return 'CODE';
+let code=String($('distCode').value||'').replace(/\s/g,''),counts=code?Array.from(code,ch=>Number(ch)):null;
+if(code&&(counts.length!==5||counts.some(n=>!Number.isInteger(n)||n<0||n>6)||counts.reduce((a,b)=>a+b,0)!==6))return 'CODE';
 let carryValue=$('carryCount').value,pairValue=$('pairEnd').value;
 let latest=sortedDraws()[0],previousNums=latest?.nums||[];
 if(carryValue!==''&&!latest)return 'NODRAW';
 let requiredCarry=carryValue===''?null:+carryValue, pairEnd=pairValue===''?null:+pairValue;
 for(let attempt=0;attempt<1500;attempt++){
 let candidate=[...fixed];
-if(code){
+if(counts){
 for(let i=0;i<5;i++){
-let count=+code[i],avail=pool.filter(n=>n>=ranges[i][0]&&n<=ranges[i][1]),already=fixed.filter(n=>n>=ranges[i][0]&&n<=ranges[i][1]).length;
+let count=counts[i],avail=pool.filter(n=>n>=ranges[i][0]&&n<=ranges[i][1]),already=fixed.filter(n=>n>=ranges[i][0]&&n<=ranges[i][1]).length;
 count-=already;if(count<0||count>avail.length)return 'IMPOSSIBLE';
 candidate.push(...shuffle(avail).slice(0,count));
 }
