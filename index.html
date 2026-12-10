@@ -67,7 +67,7 @@ function makeOne(){
 let pool=Array.from({length:45},(_,i)=>i+1).filter(n=>!excluded.includes(n)&&!fixed.includes(n));
 if(fixed.length>6||45-excluded.length<6||fixed.length+excluded.length>45)return null;
 let code=$('distCode').value.trim(),chosen=[...fixed];
-if(code&&(!/^\\d{5}$/.test(code)||[...code].reduce((a,b)=>a+ +b,0)!==6))return 'CODE';
+if(code&&(!/^\d{5}$/.test(code)||[...code].reduce((a,b)=>a+ +b,0)!==6))return 'CODE';
 let carryValue=$('carryCount').value,pairValue=$('pairEnd').value;
 let latest=sortedDraws()[0],previousNums=latest?.nums||[];
 if(carryValue!==''&&!latest)return 'NODRAW';
