@@ -14,7 +14,7 @@
 <header><div class="top"><div><h1>골드 <span class="gold">로또</span></h1><p>9궁 분석 · 통계 · 번호 조합 도우미</p></div><span class="tag" style="background:#ffffff20;color:#fff">무료 버전</span></div></header>
 <div class="wrap">
 <nav class="tabs">
-<button class="tab active" data-tab="home">종합분석</button><button class="tab" data-tab="make">번호 생성</button><button class="tab" data-tab="draw">당첨번호 입력</button><button class="tab" data-tab="saved">저장 조합</button>
+<button class="tab active" data-tab="home">종합분석</button><button class="tab" data-tab="make">번호 생성(중급)</button><button class="tab" data-tab="draw">당첨번호 입력</button><button class="tab" data-tab="saved">저장 조합</button>
 </nav>
 <section id="home" class="panel active">
 <div class="card"><h2>나의 9궁 분석</h2><div class="sub">번호를 9개 궁으로 나누어 출현 횟수를 집계합니다. 당첨번호를 입력하면 통계가 자동 갱신됩니다.</div><div id="palaceStats" class="grid" style="margin-top:13px"></div></div>
@@ -26,7 +26,7 @@
 <div class="notice">※ 로또 번호는 무작위 추첨입니다. 통계와 조합은 당첨을 예측하거나 보장하지 않습니다.</div>
 </section>
 <section id="make" class="panel">
-<div class="card"><h2>번호 생성 설정</h2><div class="field"><label>고정 번호 (선택한 번호는 모든 조합에 포함)</label><div id="fixedPick" class="numbers"></div></div><div class="field"><label>제외 번호</label><div id="excludePick" class="numbers"></div></div><div class="row"><button class="btn light" id="clearPicks">선택 초기화</button><span class="sub" id="pickSummary">고정 0개 · 제외 0개</span></div><div class="line"></div>
+<div class="card"><h2>번호 생성(중급)</h2><div class="sub">고정수·제외수 수동 설정과 9궁·번대·더하기 분석을 제공합니다.</div><div class="field"><label>고정 번호 (선택한 번호는 모든 조합에 포함)</label><div id="fixedPick" class="numbers"></div></div><div class="field"><label>제외 번호</label><div id="excludePick" class="numbers"></div></div><div class="row"><button class="btn light" id="clearPicks">선택 초기화</button><span class="sub" id="pickSummary">고정 0개 · 제외 0개</span></div><div class="line"></div>
 <div class="two"><div class="field"><label>생성 세트 수</label><select id="setCount"><option>5</option><option>10</option><option>15</option><option>20</option></select></div><div class="field"><label>번호대 분포 코드 (예: 03120)</label><input id="distCode" inputmode="numeric" maxlength="5" placeholder="비워두면 자동"></div></div><div class="sub">분포 코드는 1~9 / 10~19 / 20~29 / 30~39 / 40~45 순서의 개수입니다. 합계가 6이어야 적용됩니다.</div><div class="row" style="margin-top:12px"><button class="btn goldbtn" id="generate">조합 생성</button><button class="btn light" id="saveAll">전체 저장</button></div></div>
 <div class="card"><h2>생성 결과</h2><div id="generated" class="sub">설정을 선택하고 조합 생성을 누르세요.</div></div>
 <div class="adbox">광고 영역 · 광고 승인 후 광고 코드 연결</div>
@@ -67,7 +67,16 @@ function makeOne(){let pool=Array.from({length:45},(_,i)=>i+1).filter(n=>!exclud
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function consecutive(nums){return nums.filter((n,i)=>i<5&&nums[i+1]===n+1).flatMap(n=>[n,n+1])}
 function comboBalls(nums,fixedNums=[]){let out='',i=0;while(i<nums.length){let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;let group=nums.slice(i,j+1).map(n=>'<span class="ball '+color(n)+' '+(fixedNums.includes(n)?'fixed':'')+'">'+n+'</span>').join('');out+=j>i?'<span class="run-group">'+group+'</span>':group;i=j+1}return out}
-function renderGenerated(){$('generated').innerHTML=generated.length?generated.map((nums,i)=>{let cons=consecutive(nums);return `<div class="resultset"><div class="row" style="justify-content:space-between"><b>${i+1}번 조합</b><span class="tag">${nums.filter(n=>fixed.includes(n)).length>=3?'몰빵':'일반'} · ${cons.length?'연속 '+cons.length/2+'쌍':'연속 없음'}</span></div><div class="balls">${comboBalls(nums,fixed)}</div><div class="row"><button class="btn light" onclick="saveOne(${i})">저장</button><span class="sub">고정 번호는 굵게 표시 · 연속번호는 한 줄 밑줄</span></div></div>`}).join(''):'설정을 선택하고 조합 생성을 누르세요.'}
+function renderGenerated(){
+$('generated').innerHTML=generated.length?generated.map((nums,i)=>{
+let cons=consecutive(nums),pc=Array(9).fill(0),bc=Array(5).fill(0),sum=nums.reduce((a,b)=>a+b,0);
+nums.forEach(n=>{pc[palace(n)-1]++;bc[ranges.findIndex(([a,b])=>n>=a&&n<=b)]++});
+let palaceText=pc.map((v,j)=>(j+1)+'궁 '+v).join(' / ');
+let bandText=bc.map((v,j)=>ranges[j][0]+'~'+ranges[j][1]+'번 '+v).join(' / ');
+let odd=nums.filter(n=>n%2===1).length;
+return '<div class="resultset"><div class="row" style="justify-content:space-between"><b>'+(i+1)+'번 조합</b><span class="tag">'+(nums.filter(n=>fixed.includes(n)).length>=3?'몰빵':'일반')+' · '+(cons.length?'연속 '+cons.length/2+'쌍':'연속 없음')+'</span></div><div class="balls">'+comboBalls(nums,fixed)+'</div><div class="grid" style="margin:9px 0"><div class="stat"><b>'+sum+'</b><span>더하기 합계</span></div><div class="stat"><b>'+odd+':'+(6-odd)+'</b><span>홀수:짝수</span></div><div class="stat"><b>'+Math.min(...nums)+'~'+Math.max(...nums)+'</b><span>번호 범위</span></div></div><div class="sub"><b>9궁 분석</b> · '+palaceText+'</div><div class="sub" style="margin-top:5px"><b>번대 분석</b> · '+bandText+'</div><div class="row" style="margin-top:10px"><button class="btn light" onclick="saveOne('+i+')">저장</button><span class="sub">고정 번호는 굵게 표시 · 연속번호는 밑줄</span></div></div>';
+}).join(''):'설정을 선택하고 조합 생성을 누르세요.';
+}
 function generate(){let count=+$('setCount').value;generated=[];for(let i=0;i<count;i++){let x=makeOne();if(x==='CODE')return alert('분포 코드는 숫자 5자리, 합계 6으로 입력하세요.');if(x==='IMPOSSIBLE')return alert('현재 고정/제외 번호와 분포 조건으로 조합을 만들 수 없습니다.');if(!x)return alert('고정 번호는 최대 6개이며 제외 번호를 확인하세요.');generated.push(x)}renderGenerated()}
 function saveOne(i){data.saved.unshift({nums:generated[i],created:new Date().toISOString()});persist()}
 function saveAll(){if(!generated.length)return alert('먼저 조합을 생성하세요.');generated.forEach(nums=>data.saved.unshift({nums,created:new Date().toISOString()}));persist();alert('조합을 저장했습니다.')}
