@@ -95,12 +95,7 @@ function consecutive(nums){return nums.filter((n,i)=>i<5&&nums[i+1]===n+1).flatM
 function comboBalls(nums,fixedNums=[]){let out='',i=0;while(i<nums.length){let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;let group=nums.slice(i,j+1).map(n=>'<span class="ball '+color(n)+' '+(fixedNums.includes(n)?'fixed':'')+'">'+n+'</span>').join('');out+=j>i?'<span class="run-group">'+group+'</span>':group;i=j+1}return out}
 function renderGenerated(){
 $('generated').innerHTML=generated.length?generated.map((nums,i)=>{
-let cons=consecutive(nums),pc=Array(9).fill(0),bc=Array(5).fill(0),sum=nums.reduce((a,b)=>a+b,0);
-nums.forEach(n=>{pc[palace(n)-1]++;bc[ranges.findIndex(([a,b])=>n>=a&&n<=b)]++});
-let palaceText=pc.map((v,j)=>(j+1)+'궁 '+v).join(' / ');
-let bandText=bc.map((v,j)=>ranges[j][0]+'~'+ranges[j][1]+'번 '+v).join(' / ');
-let odd=nums.filter(n=>n%2===1).length;
-return '<div class="resultset"><div class="row" style="justify-content:space-between"><b>'+(i+1)+'번 조합</b><span class="tag">'+(nums.filter(n=>fixed.includes(n)).length>=3?'몰빵':'일반')+' · '+(cons.length?'연속 '+cons.length/2+'쌍':'연속 없음')+'</span></div><div class="balls">'+comboBalls(nums,fixed)+'</div><div class="grid" style="margin:9px 0"><div class="stat"><b>'+sum+'</b><span>더하기 합계</span></div><div class="stat"><b>'+odd+':'+(6-odd)+'</b><span>홀수:짝수</span></div><div class="stat"><b>'+Math.min(...nums)+'~'+Math.max(...nums)+'</b><span>번호 범위</span></div></div><div class="sub"><b>9궁 분석</b> · '+palaceText+'</div><div class="sub" style="margin-top:5px"><b>번대 분석</b> · '+bandText+'</div><div class="row" style="margin-top:10px"><button class="btn light" onclick="saveOne('+i+')">저장</button><span class="sub">고정 번호는 굵게 표시 · 연속번호는 밑줄</span></div></div>';
+return '<div class="resultset"><div class="balls">'+comboBalls(nums,fixed)+'</div><div class="row" style="margin-top:10px"><button class="btn light" onclick="saveOne('+i+')">저장</button></div></div>';
 }).join(''):'설정을 선택하고 조합 생성을 누르세요.';
 }
 function generate(){let count=+$('setCount').value;generated=[];for(let i=0;i<count;i++){let x=makeOne();if(x==='CODE')return alert('분포 코드는 숫자 5자리, 합계 6으로 입력하세요.');if(x==='NODRAW')return alert('이월수를 선택하려면 최신 당첨번호를 먼저 입력하세요.');if(x==='IMPOSSIBLE')return alert('현재 고정/제외 번호와 선택한 분포·이월수·끝수 조건으로 조합을 만들 수 없습니다.');if(!x)return alert('고정 번호는 최대 6개이며 제외 번호를 확인하세요.');generated.push(x)}renderGenerated()}
