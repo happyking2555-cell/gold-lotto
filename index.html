@@ -36,7 +36,7 @@
 <div class="card"><h2>당첨번호 입력</h2><div class="sub">회차와 당첨번호 6개, 보너스 번호를 입력하세요. 기존 회차 번호를 다시 입력하면 덮어씁니다.</div><div class="two"><div class="field"><label>회차</label><input id="round" type="number" min="1" placeholder="예: 1200"></div><div class="field"><label>보너스 번호</label><input id="bonus" type="number" min="1" max="45" placeholder="1~45"></div></div><div class="field"><label>당첨번호 6개 (쉼표로 구분)</label><input id="winning" placeholder="예: 3, 11, 17, 25, 34, 42"></div><button class="btn" id="addDraw">회차 저장 및 통계 갱신</button><div class="line"></div><div class="row"><button class="btn light" id="exportData">데이터 백업</button><label class="btn light" for="importFile">백업 불러오기</label><input id="importFile" type="file" accept="application/json" class="hidden"></div><p class="sub">입력한 데이터는 이 브라우저에 저장됩니다. 다른 기기와 자동 동기화되지 않습니다.</p></div>
 <div class="card"><h2>입력 회차 관리</h2><div id="drawManage" class="sub">저장된 회차가 없습니다.</div></div>
 </section>
-<section id="saved" class="panel"><div class="card"><h2>저장 조합</h2><div class="row"><button class="btn light" id="clearSaved">저장 조합 전체 삭제</button></div><div id="savedList" style="margin-top:10px" class="sub">저장된 조합이 없습니다.</div></div></section>
+<section id="saved" class="panel"><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">저장 조합</h2><button class="btn light" id="clearSaved" style="white-space:nowrap">전체삭제</button></div><div id="savedList" style="margin-top:10px" class="sub">저장된 조합이 없습니다.</div></div></section>
 <div class="footer">GOLD LOTTO · 개인 통계 도구 · 당첨 보장 기능 없음<br><a href="privacy.html">개인정보처리방침</a> · <a href="contact.html">문의하기</a><br>문의: <a href="mailto:happyking2555@gmail.com">happyking2555@gmail.com</a></div>
 </div>
 <script>
