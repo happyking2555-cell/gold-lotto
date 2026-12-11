@@ -44,7 +44,7 @@ const $=id=>document.getElementById(id);
 const palace=n=>(n-1)%9+1;
 const ranges=[[1,9],[10,19],[20,29],[30,39],[40,45]];
 const color=n=>n<=10?'b1':n<=20?'b2':n<=30?'b3':n<=40?'b4':'b5';
-let data=load(), fixed=[], excluded=[], comboPool=[], generated=[];
+let data=load(), fixed=[], excluded=[], comboPool=[], comboMode=false, generated=[];
 if(!data.draws.some(d=>d.round===1253))data.draws.push({round:1253,nums:[6,12,16,20,32,41],bonus:18,date:'20261205'});
 function load(){try{return JSON.parse(localStorage.getItem('goldLottoData')||'{"draws":[],"saved":[]}')}catch(e){return {draws:[],saved:[]}}}
 function persist(){localStorage.setItem('goldLottoData',JSON.stringify(data));renderAll()}
@@ -62,12 +62,12 @@ function renderBands(){const ds=sortedDraws().slice(0,10);if(!ds.length){$('band
 function renderDrawManage(){$('drawManage').innerHTML=sortedDraws().map(d=>`<div class="draw"><div class="drawhead"><strong>${d.round}회</strong><span class="drawdate">${dateText(d.date)}</span></div><div class="drawbottom"><div class="balls">${balls(d.nums)}<span class="bonusmark">+${d.bonus}</span></div></div></div>`).join('')||'저장된 회차가 없습니다.'}
 function deleteDraw(r){if(confirm(r+'회 데이터를 삭제할까요?')){data.draws=data.draws.filter(d=>d.round!==r);persist()}}
 function pickUI(){$('fixedCount').textContent=fixed.length;$('comboCount').textContent=comboPool.length;$('excludeCount').textContent=excluded.length;$('fixedPick').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>`<button class="pick ${fixed.includes(n)?'fixedpick':comboPool.includes(n)?'combo':''}" onclick="selectCombo(${n})" ondblclick="setFixed(${n})">${n}</button>`).join('');$('excludePick').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>`<button class="pick ${excluded.includes(n)?'off':''}" onclick="togglePick('excluded',${n})">${n}</button>`).join('');$('pickSummary').textContent=`조합수 ${comboPool.length}개 · 고정수 ${fixed.length}개 · 제외수 ${excluded.length}개`}
-function selectCombo(n){if(excluded.includes(n)||fixed.includes(n))return;if(!comboPool.includes(n))comboPool.push(n);else comboPool=comboPool.filter(x=>x!==n);pickUI()}
+function selectCombo(n){if(excluded.includes(n)||fixed.includes(n))return;comboMode=true;if(!comboPool.includes(n))comboPool.push(n);else comboPool=comboPool.filter(x=>x!==n);pickUI()}
 function setFixed(n){if(excluded.includes(n))return;comboPool=comboPool.filter(x=>x!==n);if(fixed.includes(n))fixed=fixed.filter(x=>x!==n);else fixed.push(n);pickUI()}
 function togglePick(k,n){if(k==='excluded'){if(excluded.includes(n))excluded=excluded.filter(x=>x!==n);else{excluded.push(n);fixed=fixed.filter(x=>x!==n);comboPool=comboPool.filter(x=>x!==n)}}pickUI()}
 function hasThree(nums){return nums.some((n,i)=>i<4&&nums[i+1]===n+1&&nums[i+2]===n+2)}
 function makeOne(){
-let allowed=comboPool.length?[...comboPool]:Array.from({length:45},(_,i)=>i+1).filter(n=>!excluded.includes(n));let pool=allowed.filter(n=>!excluded.includes(n)&&!fixed.includes(n));
+let allowed=comboMode?[...comboPool]:Array.from({length:45},(_,i)=>i+1).filter(n=>!excluded.includes(n));let pool=allowed.filter(n=>!excluded.includes(n)&&!fixed.includes(n));
 if(fixed.length>6||fixed.length+Math.min(pool.length,6-fixed.length)<6||fixed.some(n=>excluded.includes(n)))return null;
 let code=String($('distCode').value||'').replace(/\s/g,''),counts=code?Array.from(code,ch=>Number(ch)):null;
 if(code&&(counts.length!==5||counts.some(n=>!Number.isInteger(n)||n<0||n>6)||counts.reduce((a,b)=>a+b,0)!==6))return 'CODE';
@@ -117,7 +117,7 @@ async function syncAll(){const b=$('syncAll');b.disabled=true;try{syncMessage('�
 $('syncLatest').onclick=syncLatest;$('syncAll').onclick=syncAll;
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))}));
 $('addDraw').onclick=drawInput;$('generate').onclick=generate;$('saveAll').onclick=saveAll;$('clearGenerated').onclick=()=>{if(!generated.length)return; if(confirm('생성 결과를 모두 삭제할까요?')){generated=[];renderGenerated()}};
-$('clearPicks').onclick=()=>{fixed=[];excluded=[];comboPool=[];pickUI()};$('resetSettings').onclick=()=>{$('distCode').value='';$('carryCount').value='';$('pairEnd').value='';$('pairEnd2').value='';$('singleEnd').value='';$('plusDiff').value='';$('setCount').value='5'};
+$('clearPicks').onclick=()=>{fixed=[];excluded=[];comboPool=[];comboMode=false;pickUI()};$('resetSettings').onclick=()=>{$('distCode').value='';$('carryCount').value='';$('pairEnd').value='';$('pairEnd2').value='';$('singleEnd').value='';$('plusDiff').value='';$('setCount').value='5'};
 $('clearSaved').onclick=()=>{if(confirm('저장 조합을 모두 삭제할까요?')){data.saved=[];persist()}};
 $('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gold-lotto-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.draws)||!Array.isArray(x.saved))throw 0;data=x;persist();alert('백업을 불러왔습니다.')}catch(err){alert('올바른 골드 로또 백업 파일이 아닙니다.')}e.target.value=''};
