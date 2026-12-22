@@ -129,6 +129,7 @@ function updateMemberUI(user){
   authMessage('로그인됨: '+phone);
   supabaseClient.from('profiles').upsert({id:user.id,phone},{onConflict:'id'}).then(({error})=>{if(error)authMessage('로그인됨. 회원정보 동기화 안내: '+error.message)});
  }else authMessage('회원가입 또는 로그인해 주세요.');
+ checkAdminAccess();
 }
 async function callMemberAuth(action){
  if(!supabaseClient){authMessage('Supabase 연결을 확인해 주세요.');return}
