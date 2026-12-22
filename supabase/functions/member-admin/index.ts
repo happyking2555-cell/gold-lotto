@@ -1,0 +1,124 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+function normalizePhone(value: unknown) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  if (/^010\d{8}$/.test(digits)) return `+82${digits.slice(1)}`;
+  if (/^82\d{9,10}$/.test(digits)) return `+${digits}`;
+  return "";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "허용되지 않은 요청입니다." }, 405);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !anonKey || !serviceKey) return reply({ error: "서버 설정을 확인해 주세요." }, 500);
+
+    const authorization = req.headers.get("Authorization");
+    if (!authorization) return reply({ error: "로그인이 필요합니다." }, 401);
+
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) return reply({ error: "로그인 정보를 확인해 주세요." }, 401);
+
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: adminRow, error: adminError } = await admin
+      .from("member_admins").select("user_id").eq("user_id", userData.user.id).maybeSingle();
+    if (adminError) return reply({ error: "운영자 권한을 확인하지 못했습니다." }, 500);
+    if (!adminRow) return reply({ error: "회원관리 권한이 없습니다." }, 403);
+
+    const body = await req.json();
+    const action = body?.action;
+
+    if (action === "list") {
+      const { data: profiles, error: profileError } = await admin
+        .from("profiles").select("id, phone").order("phone", { ascending: true }).limit(500);
+      if (profileError) return reply({ error: "회원 목록을 불러오지 못했습니다." }, 500);
+      const ids = (profiles ?? []).map((p: {id:string}) => p.id);
+      let subscriptions: any[] = [];
+      if (ids.length) {
+        const { data, error } = await admin.from("member_subscriptions")
+          .select("user_id,tier,starts_at,expires_at").in("user_id", ids);
+        if (error) return reply({ error: "회원 이용권 정보를 불러오지 못했습니다." }, 500);
+        subscriptions = data ?? [];
+      }
+      const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
+      return reply({ members: (profiles ?? []).map((p: any) => ({
+        user_id: p.id, phone: p.phone ?? "", subscription: byId.get(p.id) ?? null
+      })) });
+    }
+
+    if (action === "assign") {
+      const phone = normalizePhone(body?.phone);
+      const tier = body?.tier;
+      const period = body?.period;
+      const durations: Record<string, number> = {
+        beginner_month: 1,
+        beginner_year: 12,
+        middle_year: 12,
+        advanced_year: 12,
+      };
+      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      if (!["beginner", "middle", "advanced"].includes(tier)) return reply({ error: "회원 등급을 선택해 주세요." }, 400);
+      if (!Object.prototype.hasOwnProperty.call(durations, period)) return reply({ error: "이용기간을 확인해 주세요." }, 400);
+      if ((tier === "beginner" && !period.startsWith("beginner_")) ||
+          (tier !== "beginner" && period !== `${tier}_year`)) {
+        return reply({ error: "선택한 등급과 이용기간이 맞지 않습니다." }, 400);
+      }
+
+      const { data: profile, error: findError } = await admin
+        .from("profiles").select("id,phone").eq("phone", phone).maybeSingle();
+      if (findError) return reply({ error: "회원 정보를 조회하지 못했습니다." }, 500);
+      if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
+
+      const now = new Date();
+      const { data: existing, error: existingError } = await admin
+        .from("member_subscriptions").select("expires_at")
+        .eq("user_id", profile.id).maybeSingle();
+      if (existingError) return reply({ error: "기존 이용권을 확인하지 못했습니다." }, 500);
+
+      const oldExpiry = existing?.expires_at ? new Date(existing.expires_at) : now;
+      const startsAt = oldExpiry > now ? oldExpiry : now;
+      const months = durations[period];
+      const expiresAt = new Date(startsAt);
+      expiresAt.setMonth(expiresAt.getMonth() + months);
+
+      const { error: saveError } = await admin.from("member_subscriptions").upsert({
+        user_id: profile.id,
+        tier,
+        starts_at: startsAt.toISOString(),
+        expires_at: expiresAt.toISOString(),
+        updated_by: userData.user.id,
+        updated_at: now.toISOString(),
+      }, { onConflict: "user_id" });
+      if (saveError) return reply({ error: "회원 등급 저장에 실패했습니다." }, 500);
+
+      return reply({ success: true, phone, tier, starts_at: startsAt.toISOString(), expires_at: expiresAt.toISOString() });
+    }
+
+    return reply({ error: "요청을 확인해 주세요." }, 400);
+  } catch (error) {
+    console.error("member-admin error:", error);
+    return reply({ error: "회원관리 처리 중 오류가 발생했습니다." }, 500);
+  }
+});
