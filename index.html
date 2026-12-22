@@ -28,7 +28,7 @@
 <header><div class="top"><div><div class="brand-row"><h1><span class="brand-gold">골드</span> <span class="brand-lotto">로또</span></h1><a class="member-guide-link" href="#membershipGuide" id="openMembership">회원권 안내</a></div><p>9궁 · 끝수 · 번대 등 통계로 만든 조합 시스템</p></div><span class="tag" style="background:#ffffff20;color:#fff">무료 버전</span></div></header>
 <div class="wrap">
 <nav class="tabs">
-<button class="tab active" data-tab="home">초급</button><button class="tab" data-tab="middle">중급</button><button class="tab" data-tab="advanced">고급</button><button class="tab" data-tab="me">나</button><button class="tab" data-tab="auth">회원가입 · 로그인</button>
+<button class="tab active" data-tab="home">초급</button><button class="tab" data-tab="middle">중급</button><button class="tab" data-tab="advanced">고급</button><button class="tab" data-tab="me">나</button><button class="tab" data-tab="auth">회원가입 · 로그인</button><button class="tab hidden" data-tab="admin" id="adminTab">회원관리</button>
 </nav>
 <section id="home" class="panel active">
 <div class="card"><h2>9궁 분석</h2><div id="palaceStats" class="grid" style="margin-top:13px"></div></div>
@@ -50,7 +50,7 @@
 <div class="card"><h2>과거 조합 조회</h2><p class="sub">저장한 조합에서 특정 번호가 포함된 조합을 찾아봅니다.</p><div class="row"><select id="historyNumber" style="flex:1"><option value="">전체 조합</option><option value="1">1번 포함</option><option value="2">2번 포함</option><option value="3">3번 포함</option><option value="4">4번 포함</option><option value="5">5번 포함</option><option value="6">6번 포함</option><option value="7">7번 포함</option><option value="8">8번 포함</option><option value="9">9번 포함</option><option value="10">10번 포함</option><option value="11">11번 포함</option><option value="12">12번 포함</option><option value="13">13번 포함</option><option value="14">14번 포함</option><option value="15">15번 포함</option><option value="16">16번 포함</option><option value="17">17번 포함</option><option value="18">18번 포함</option><option value="19">19번 포함</option><option value="20">20번 포함</option><option value="21">21번 포함</option><option value="22">22번 포함</option><option value="23">23번 포함</option><option value="24">24번 포함</option><option value="25">25번 포함</option><option value="26">26번 포함</option><option value="27">27번 포함</option><option value="28">28번 포함</option><option value="29">29번 포함</option><option value="30">30번 포함</option><option value="31">31번 포함</option><option value="32">32번 포함</option><option value="33">33번 포함</option><option value="34">34번 포함</option><option value="35">35번 포함</option><option value="36">36번 포함</option><option value="37">37번 포함</option><option value="38">38번 포함</option><option value="39">39번 포함</option><option value="40">40번 포함</option><option value="41">41번 포함</option><option value="42">42번 포함</option><option value="43">43번 포함</option><option value="44">44번 포함</option><option value="45">45번 포함</option></select><button class="btn" id="searchHistory">조회</button></div><div id="historyResults" class="sub" style="margin-top:10px">저장된 조합을 조회할 수 있습니다.</div></div>
 <div class="card"><h2>회차별 통계 비교</h2><p class="sub">선택한 두 회차의 당첨번호와 홀짝·합계·9궁 분포를 비교합니다.</p><div class="two"><div class="field"><label>첫 번째 회차</label><select id="compareRoundA"></select></div><div class="field"><label>두 번째 회차</label><select id="compareRoundB"></select></div></div><button class="btn" id="compareRounds">회차 비교</button><div id="compareResult" class="sub" style="margin-top:12px">회차를 선택하고 비교를 누르세요.</div></div>
 <div class="card"><h2>고급 조합 필터</h2><p class="sub">합계 범위와 홀수 개수를 지정해 조건에 맞는 조합을 생성합니다.</p><div class="two"><div class="field"><label>번호 합계 최소</label><input id="advSumMin" type="number" min="21" max="254" value="100"></div><div class="field"><label>번호 합계 최대</label><input id="advSumMax" type="number" min="21" max="254" value="170"></div><div class="field"><label>홀수 개수</label><select id="advOddCount"><option value="">제한 없음</option><option value="0">0개</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option></select></div><div class="field"><label>생성 세트 수</label><select id="advSetCount"><option>5</option><option>10</option><option>20</option><option>30</option><option>50</option></select></div></div><button class="btn goldbtn" id="advancedGenerate">필터 조합 생성</button><div id="advancedGenerated" class="sub" style="margin-top:10px">필터 조건을 설정해 조합을 생성하세요.</div><button class="btn light" id="advancedSaveAll" style="margin-top:10px">생성 조합 전체 저장</button></div>
-</section><section id="auth" class="panel"><div class="card" id="memberAuthCard"><h2>회원가입 · 로그인</h2><p class="sub" id="authStatus">회원가입 또는 로그인해 주세요.</p><div class="field"><label>휴대폰 번호</label><input id="authPhone" type="tel" inputmode="tel" placeholder="01012345678" autocomplete="tel"></div><div class="field"><label>비밀번호</label><input id="authPassword" type="password" placeholder="비밀번호" autocomplete="current-password"></div><div class="row" style="margin-top:10px"><button class="btn goldbtn" id="authSignup">회원가입</button><button class="btn" id="authLogin">로그인</button><button class="btn light" id="authLogout" style="display:none">로그아웃</button></div></div><div class="card"><p class="sub">휴대폰 번호와 비밀번호로 회원가입하거나 로그인할 수 있습니다.</p></div></section><section id="me" class="panel"><div class="card"><h2>나만의 공간</h2><p class="sub">당첨번호 입력, 공식 회차 동기화, 입력 회차 관리와 데이터 백업을 이곳에서 관리합니다.</p></div>
+</section><section id="auth" class="panel"><div class="card" id="memberAuthCard"><h2>회원가입 · 로그인</h2><p class="sub" id="authStatus">회원가입 또는 로그인해 주세요.</p><div class="field"><label>휴대폰 번호</label><input id="authPhone" type="tel" inputmode="tel" placeholder="01012345678" autocomplete="tel"></div><div class="field"><label>비밀번호</label><input id="authPassword" type="password" placeholder="비밀번호" autocomplete="current-password"></div><div class="row" style="margin-top:10px"><button class="btn goldbtn" id="authSignup">회원가입</button><button class="btn" id="authLogin">로그인</button><button class="btn light" id="authLogout" style="display:none">로그아웃</button></div></div><div class="card"><p class="sub">휴대폰 번호와 비밀번호로 회원가입하거나 로그인할 수 있습니다.</p></div></section><section id="admin" class="panel"><div class="card"><h2>운영자 회원관리</h2><p class="sub">입금 확인 후 회원 휴대폰 번호와 이용권을 지정하세요. 이미 이용 중인 회원에게 다시 부여하면 기존 만료일 다음 날부터 기간이 추가됩니다.</p><div class="field"><label for="adminPhone">회원 휴대폰 번호</label><input id="adminPhone" type="tel" inputmode="tel" placeholder="01012345678"></div><div class="two"><div class="field"><label for="adminTier">회원 등급</label><select id="adminTier"><option value="beginner">초급</option><option value="middle">중급</option><option value="advanced">고급</option></select></div><div class="field"><label for="adminPeriod">이용권</label><select id="adminPeriod"><option value="beginner_month">초급 월간 · 5,000원</option><option value="beginner_year">초급 연간 · 50,000원</option><option value="middle_year">중급 연간 · 100,000원</option><option value="advanced_year">고급 연간 · 500,000원</option></select></div></div><button class="btn goldbtn" id="adminAssign">입금 확인 · 등급 부여</button><p class="sub" id="adminStatus" role="status"></p></div><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">가입 회원 및 이용기간</h2><button class="btn light" id="adminRefresh">새로고침</button></div><div id="adminMembers" class="sub" style="margin-top:12px">회원 목록을 불러오세요.</div></div></section><section id="me" class="panel"><div class="card"><h2>나만의 공간</h2><p class="sub">당첨번호 입력, 공식 회차 동기화, 입력 회차 관리와 데이터 백업을 이곳에서 관리합니다.</p></div>
 <div id="draw">
 <div class="card"><h2>공식 당첨번호 자동 불러오기</h2><div class="sub">동행복권 결과 페이지에서 최신 회차와 1회부터 전체 회차를 가져옵니다. 첫 동기화는 데이터 양에 따라 시간이 걸릴 수 있습니다.</div><div class="row" style="margin-top:10px"><button class="btn goldbtn" id="syncLatest">최신 회차 갱신</button><button class="btn" id="syncAll">1회부터 전체 가져오기</button></div><p class="sub" id="syncStatus" role="status">아직 자동 동기화를 실행하지 않았습니다.</p><p class="sub">데이터 출처: 동행복권 회차별 결과 조회</p></div>
 <div class="card"><h2>당첨번호 입력</h2><div class="sub">회차와 당첨번호 6개, 보너스 번호를 입력하세요. 기존 회차 번호를 다시 입력하면 덮어씁니다.</div><div class="two"><div class="field"><label>회차</label><input id="round" type="number" min="1" placeholder="예: 1200"></div><div class="field"><label>보너스 번호</label><input id="bonus" type="number" min="1" max="45" placeholder="1~45"></div></div><div class="field"><label>당첨번호 6개 (쉼표로 구분)</label><input id="winning" placeholder="예: 3, 11, 17, 25, 34, 42"></div><button class="btn" id="addDraw">회차 저장 및 통계 갱신</button><div class="line"></div><div class="row"><button class="btn light" id="exportData">데이터 백업</button><label class="btn light" for="importFile">백업 불러오기</label><input id="importFile" type="file" accept="application/json" class="hidden"></div><p class="sub">입력한 데이터는 이 브라우저에 저장됩니다. 다른 기기와 자동 동기화되지 않습니다.</p></div>
@@ -75,6 +75,50 @@ function initMemberAuth(){
  supabaseClient=window.supabase.createClient(SUPABASE_URL,key);
  supabaseClient.auth.getSession().then(({data})=>updateMemberUI(data.session?.user||null));
  supabaseClient.auth.onAuthStateChange((_event,session)=>updateMemberUI(session?.user||null));
+}
+async function callMemberAdmin(body){
+ if(!supabaseClient)return {error:{message:'로그인이 필요합니다.'}};
+ return await supabaseClient.functions.invoke('member-admin',{body});
+}
+function setAdminVisible(visible){
+ const tab=document.getElementById('adminTab');
+ if(tab)tab.classList.toggle('hidden',!visible);
+ if(!visible && document.getElementById('admin')?.classList.contains('active')){
+  document.querySelector('.tab[data-tab="home"]')?.click();
+ }
+}
+async function refreshAdminMembers(){
+ const box=document.getElementById('adminMembers');
+ if(!box)return;
+ box.textContent='회원 목록을 불러오는 중...';
+ const {data,error}=await callMemberAdmin({action:'list'});
+ if(error||!data?.members){box.textContent='회원 목록 조회 실패: '+(error?.message||data?.error||'오류');return;}
+ if(!data.members.length){box.textContent='가입 회원이 없습니다.';return;}
+ box.innerHTML=data.members.map(m=>{
+  const sub=m.subscription;
+  const tierName={beginner:'초급',middle:'중급',advanced:'고급'};
+  const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'미부여';
+  const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
+  return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">등급: '+(sub?tierName[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div></div>';
+ }).join('');
+}
+async function checkAdminAccess(){
+ if(!currentMember){setAdminVisible(false);return;}
+ const {data,error}=await callMemberAdmin({action:'list'});
+ if(error||!data?.members){setAdminVisible(false);return;}
+ setAdminVisible(true);
+ const box=document.getElementById('adminMembers');
+ if(box){
+  if(!data.members.length)box.textContent='가입 회원이 없습니다.';
+  else{
+   const names={beginner:'초급',middle:'중급',advanced:'고급'};
+   box.innerHTML=data.members.map(m=>{
+    const sub=m.subscription, expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'미부여';
+    const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
+    return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div></div>';
+   }).join('');
+  }
+ }
 }
 function updateMemberUI(user){
  currentMember=user;
@@ -110,6 +154,25 @@ async function memberLogin(){return callMemberAuth('login')}
 async function memberLogout(){if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)authMessage('로그아웃 실패: '+error.message)}}
 const $=id=>document.getElementById(id);
 $('authSignup').onclick=memberSignup;$('authLogin').onclick=memberLogin;$('authLogout').onclick=memberLogout;initMemberAuth();
+$('adminAssign')?.addEventListener('click',async()=>{
+ const phone=$('adminPhone').value;
+ const tier=$('adminTier').value;
+ const period=$('adminPeriod').value;
+ $('adminStatus').textContent='회원 이용권을 저장하는 중...';
+ const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period});
+ if(error||!data?.success){$('adminStatus').textContent='실패: '+(error?.message||data?.error||'저장 오류');return;}
+ $('adminStatus').textContent='등급 부여 완료 · 만료일: '+new Date(data.expires_at).toLocaleDateString('ko-KR');
+ await refreshAdminMembers();
+});
+$('adminRefresh')?.addEventListener('click',refreshAdminMembers);
+$('adminTier')?.addEventListener('change',()=>{
+ const tier=$('adminTier').value, period=$('adminPeriod');
+ period.value=tier==='beginner'?'beginner_month':tier+'_year';
+});
+$('adminPeriod')?.addEventListener('change',()=>{
+ const p=$('adminPeriod').value;
+ $('adminTier').value=p.startsWith('beginner')?'beginner':p.startsWith('middle')?'middle':'advanced';
+});
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))}));
 const palace=n=>(n-1)%9+1;
 const ranges=[[1,9],[10,19],[20,29],[30,39],[40,45]];
