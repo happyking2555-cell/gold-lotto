@@ -74,7 +74,6 @@ Deno.serve(async (req) => {
       const period = body?.period;
       const durations: Record<string, number> = {
         beginner_month: 1,
-        beginner_year: 12,
         middle_year: 12,
         advanced_year: 12,
       };
