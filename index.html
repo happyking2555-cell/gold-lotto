@@ -183,7 +183,7 @@ async function memberSignup(){return callMemberAuth('signup')}
 async function memberLogin(){return callMemberAuth('login')}
 async function memberLogout(){if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)authMessage('로그아웃 실패: '+error.message)}}
 const $=id=>document.getElementById(id);
-$('authSignup').onclick=memberSignup;$('authLogin').onclick=memberLogin;$('authLogout').onclick=memberLogout;initMemberAuth();
+$('authSignup').onclick=()=>{authMessage('회원가입 버튼을 눌렀습니다. 처리 중...','signup');memberSignup().catch(e=>authMessage('회원가입 처리 오류: '+(e?.message||String(e)),'signup'))};$('authLogin').onclick=memberLogin;$('authLogout').onclick=memberLogout;initMemberAuth();
 $('changeMemberPlan')?.addEventListener('click',async()=>{
  const period=$('planChangeSelect').value;
  const tier=period.startsWith('beginner')?'beginner':period.startsWith('middle')?'middle':'advanced';
