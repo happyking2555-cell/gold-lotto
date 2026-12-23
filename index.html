@@ -103,6 +103,16 @@ function prepareAdminMember(phone,tier){
  $('adminStatus').textContent='회원 정보를 불러왔습니다. 입금 확인 후 이용권 기간을 선택하고 승인·연장을 눌러주세요.';
  document.getElementById('adminPhone').scrollIntoView({behavior:'smooth',block:'center'});
 }
+function adminMemberMarkup(m){
+ const sub=m.subscription;
+ const names={beginner:'초급',middle:'중급',advanced:'고급'};
+ const periods={beginner_month:'월간 5,000원',middle_year:'연간 100,000원',advanced_year:'연간 500,000원'};
+ const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'미부여';
+ const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
+ const requested=m.requested_tier?(names[m.requested_tier]||m.requested_tier)+' · '+(periods[m.requested_period]||m.requested_period):'신청 정보 없음';
+ const tier=m.requested_tier||sub?.tier||'beginner';
+ return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><button type="button" class="btn light" style="margin-top:7px;padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+tier+'\')">신청 회원권 확인하기</button></div>';
+}
 async function refreshAdminMembers(){
  const box=document.getElementById('adminMembers');
  if(!box)return;
@@ -110,13 +120,7 @@ async function refreshAdminMembers(){
  const {data,error}=await callMemberAdmin({action:'list'});
  if(error||!data?.members){box.textContent='회원 목록 조회 실패: '+(error?.message||data?.error||'오류');return;}
  if(!data.members.length){box.textContent='가입 회원이 없습니다.';return;}
- box.innerHTML=data.members.map(m=>{
-  const sub=m.subscription;
-  const tierName={beginner:'초급',middle:'중급',advanced:'고급'};
-  const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'미부여';
-  const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
-  return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">등급: '+(sub?tierName[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><button type="button" class="btn light" style="margin-top:7px;padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+String(sub?.tier||'beginner')+'\')">이 회원 연장하기</button></div>';
- }).join('');
+ box.innerHTML=data.members.map(adminMemberMarkup).join('');
 }
 async function checkAdminAccess(){
  if(!currentMember){setAdminVisible(false);return;}
@@ -127,12 +131,7 @@ async function checkAdminAccess(){
  if(box){
   if(!data.members.length)box.textContent='가입 회원이 없습니다.';
   else{
-   const names={beginner:'초급',middle:'중급',advanced:'고급'};
-   box.innerHTML=data.members.map(m=>{
-    const sub=m.subscription, expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'미부여';
-    const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
-    return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><button type="button" class="btn light" style="margin-top:7px;padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+String(sub?.tier||'beginner')+'\')">이 회원 연장하기</button></div>';
-   }).join('');
+   box.innerHTML=data.members.map(adminMemberMarkup).join('');
   }
  }
 }
@@ -176,7 +175,7 @@ async function callMemberAuth(action){
  const {data:sessionData,error:sessionError}=await supabaseClient.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
  if(sessionError){authMessage('로그인 세션 설정 실패: '+sessionError.message,mode);return}
  if(action==='signup'&&selectedPlan){const {error:metaError}=await supabaseClient.auth.updateUser({data:{requested_tier:requestedTier,requested_period:selectedPlan}});if(metaError){authMessage('가입은 완료됐지만 선택한 회원권 정보 저장에 실패했습니다. 운영자에게 선택한 회원권을 알려 주세요.',mode);updateMemberUI(sessionData.user);return}}
- updateMemberUI(sessionData.user);
+ const {data:latestAuth}=await supabaseClient.auth.getUser();updateMemberUI(latestAuth?.user||sessionData.user);
  authMessage(action==='signup'?'회원가입 및 선택한 회원권 신청 완료 · 입금 확인 후 이용권이 승인됩니다.':'로그인 완료',mode);
 }
 async function memberSignup(){return callMemberAuth('signup')}
