@@ -90,6 +90,15 @@ Deno.serve(async (req) => {
       if (findError) return reply({ error: "회원 정보를 조회하지 못했습니다." }, 500);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
 
+      const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
+      if (authRecordError || !authRecord?.user) return reply({ error: "회원의 신청 정보를 확인하지 못했습니다." }, 500);
+      const requestMeta = authRecord.user.app_metadata?.member_plan_request;
+      const requestedPeriod = requestMeta?.period ?? authRecord.user.user_metadata?.requested_period;
+      const requestedTier = requestMeta?.tier ?? authRecord.user.user_metadata?.requested_tier;
+      if (requestedPeriod && (requestedPeriod !== period || requestedTier !== tier)) {
+        return reply({ error: "회원이 마지막으로 신청한 회원권과 승인하려는 회원권이 다릅니다. 신청 내용을 확인해 주세요." }, 409);
+      }
+
       const now = new Date();
       const { data: existing, error: existingError } = await admin
         .from("member_subscriptions").select("expires_at")
@@ -111,6 +120,14 @@ Deno.serve(async (req) => {
         updated_at: now.toISOString(),
       }, { onConflict: "user_id" });
       if (saveError) return reply({ error: "회원 등급 저장에 실패했습니다." }, 500);
+      const { error: metadataError } = await admin.auth.admin.updateUserById(profile.id, {
+        app_metadata: {
+          ...(authRecord.user.app_metadata ?? {}),
+          member_plan_activated: true,
+          member_plan_request: { tier, period },
+        },
+      });
+      if (metadataError) return reply({ error: "이용권은 저장됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
 
       return reply({ success: true, phone, tier, starts_at: startsAt.toISOString(), expires_at: expiresAt.toISOString() });
     }
