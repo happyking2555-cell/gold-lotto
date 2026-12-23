@@ -70,7 +70,7 @@
 <script>
 const SUPABASE_URL='https://ifuvncambtzmpeonfbuc.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_eC8ZMoX7RHLAHMeRf4IriQ_tzeH17z8';
-let supabaseClient=null, currentMember=null;
+let supabaseClient=null, currentMember=null, currentSubscription=null, membershipAccessReady=false, membershipAccessError=false;
 function normalizeKoreanPhone(value){let p=String(value||'').replace(/[^0-9]/g,'');if(p.startsWith('010'))p='+82'+p.slice(1);else if(p.startsWith('82'))p='+'+p;else if(!p.startsWith('+'))p='+'+p;return p}
 let authMode='signup';
 function authMessage(message,mode=authMode){const el=document.getElementById(mode==='login'?'authStatusLogin':'authStatusSignup');if(el)el.textContent=message}
@@ -135,6 +135,23 @@ async function checkAdminAccess(){
   }
  }
 }
+async function refreshMembershipAccess(user){
+ membershipAccessReady=false;currentSubscription=null;membershipAccessError=false;
+ const {data,error}=await supabaseClient.from('member_subscriptions').select('tier,starts_at,expires_at').eq('user_id',user.id).maybeSingle();
+ if(currentMember?.id!==user.id)return;
+ membershipAccessReady=true;
+ if(error){membershipAccessError=true;authMessage('회원권 승인 상태를 확인하지 못했습니다. 잠시 후 다시 로그인해 주세요.','login');openPanel('login');return;}
+ const now=new Date();
+ currentSubscription=data&&new Date(data.starts_at)<=now&&new Date(data.expires_at)>now?data:null;
+ if(currentSubscription){
+  const target=currentSubscription.tier==='advanced'?'advanced':currentSubscription.tier==='middle'?'middle':'home';
+  const notice='회원권 승인 완료 · '+({beginner:'초급',middle:'중급',advanced:'고급'}[currentSubscription.tier]||'회원')+' 이용이 가능합니다.';
+  authMessage(notice,'login');authMessage(notice,'signup');openPanel(target);
+ }else{
+  const notice='입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.';
+  authMessage(notice,'login');authMessage(notice,'signup');openPanel('login');
+ }
+}
 function updateMemberUI(user){
  currentMember=user;
  const out=document.getElementById('authLogout');
@@ -152,11 +169,9 @@ function updateMemberUI(user){
   if(select&&labels[currentPlan])select.value=currentPlan;
   if(button)button.disabled=used;
   if(status)status.textContent=app.member_plan_activated?'이용기간이 부여되어 회원권을 변경할 수 없습니다.':app.member_plan_change_used?'회원권 변경 1회를 이미 사용했습니다.':'운영자가 이용기간을 부여하기 전까지 1회 변경할 수 있습니다.';
-  const approved=!!app.member_plan_activated;
-  const loginNotice=approved?'로그인 완료 · 회원권 승인됨':'입금 확인되면 바로 이용할 수 있습니다.';
-  authMessage(loginNotice,'signup');authMessage(loginNotice,'login');
+  authMessage('회원권 승인 상태를 확인하고 있습니다.','login');
   supabaseClient.from('profiles').upsert({id:user.id,phone},{onConflict:'id'}).then(({error})=>{if(error){authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'signup');authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'login')}});
- }else {authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');}
+ }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('signup');}
  checkAdminAccess();
 }
 function updateSignupConsent(){const b=document.getElementById('authSignup');if(b){b.disabled=false;b.textContent='회원가입'}}
@@ -224,7 +239,22 @@ $('adminPeriod')?.addEventListener('change',()=>{
  const p=$('adminPeriod').value;
  $('adminTier').value=p.startsWith('beginner')?'beginner':p.startsWith('middle')?'middle':'advanced';
 });
-function openPanel(name){authMode=name==='login'?'login':'signup';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));}
+function openPanel(name){
+ if(['home','middle','advanced','me'].includes(name)){
+  if(!currentMember){authMessage('회원가입 후 로그인해 주세요.','login');name='login';}
+  else if(!membershipAccessReady){authMessage('회원권 승인 상태를 확인하고 있습니다.','login');name='login';}
+  else if(membershipAccessError||!currentSubscription){authMessage('입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.','login');name='login';}
+  else{
+   const level={beginner:1,middle:2,advanced:3},required={home:1,me:1,middle:2,advanced:3};
+   if((level[currentSubscription.tier]||0)<required[name]){authMessage('현재 회원권에서 이용할 수 없는 기능입니다.','login');name='login';}
+  }
+ }
+ if(name==='admin'&&document.getElementById('adminTab')?.classList.contains('hidden'))name=currentSubscription?'home':'login';
+ authMode=name==='login'?'login':'signup';
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+ document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));
+ document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));
+}
 document.querySelectorAll('.tab,.auth-top-btn').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.tab)));
 const palace=n=>(n-1)%9+1;
 const ranges=[[1,9],[10,19],[20,29],[30,39],[40,45]];
