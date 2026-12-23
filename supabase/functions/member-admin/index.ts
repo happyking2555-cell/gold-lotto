@@ -73,6 +73,8 @@ Deno.serve(async (req) => {
           user_id: p.id, phone: p.phone ?? "", subscription: byId.get(p.id) ?? null,
           requested_tier: request?.tier ?? authUser?.user_metadata?.requested_tier ?? "",
           requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
+          payment_completed: !!authUser?.user_metadata?.payment_completed,
+          depositor_name: authUser?.user_metadata?.depositor_name ?? "",
           change_used: !!authUser?.app_metadata?.member_plan_change_used,
         };
       }) });
