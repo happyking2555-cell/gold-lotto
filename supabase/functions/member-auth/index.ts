@@ -99,9 +99,18 @@ Deno.serve(async (req) => {
       );
 
       if (profileError) {
-        console.error("member-auth profile upsert:", profileError.message);
+        console.error("member-auth profile upsert:", {
+          message: profileError.message,
+          code: profileError.code,
+          details: profileError.details,
+          hint: profileError.hint,
+        });
         await admin.auth.admin.deleteUser(created.user.id);
-        return reply({ error: "회원 정보 저장에 실패했습니다. 운영자에게 오류를 알려 주세요." }, 500);
+        return reply({
+          error: "회원 정보 저장 실패: " + profileError.message,
+          error_code: profileError.code ?? "",
+          error_hint: profileError.hint ?? "",
+        }, 500);
       }
     }
 
