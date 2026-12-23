@@ -149,7 +149,9 @@ async function refreshMembershipAccess(user){
   authMessage(notice,'login');authMessage(notice,'signup');openPanel(target);
  }else{
   const notice='입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.';
-  authMessage(notice,'login');authMessage(notice,'signup');openPanel('login');
+  authMessage(notice,'login');authMessage(notice,'signup');
+  if(document.getElementById('paymentAfterSignup')?.classList.contains('hidden'))openPanel('login');
+  else openPanel('signup');
  }
 }
 function updateMemberUI(user){
@@ -172,7 +174,7 @@ function updateMemberUI(user){
   authMessage('회원권 승인 상태를 확인하고 있습니다.','login');
   refreshMembershipAccess(user);
   supabaseClient.from('profiles').upsert({id:user.id,phone},{onConflict:'id'}).then(({error})=>{if(error){authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'signup');authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'login')}});
- }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('signup');}
+ }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;document.getElementById('paymentAfterSignup')?.classList.add('hidden');authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('signup');}
  checkAdminAccess();
 }
 function updateSignupConsent(){const b=document.getElementById('authSignup');if(b){b.disabled=false;b.textContent='회원가입'}}
@@ -199,9 +201,14 @@ async function callMemberAuth(action){
  if(action==='signup'&&selectedPlan){const {error:metaError}=await supabaseClient.auth.updateUser({data:{requested_tier:requestedTier,requested_period:selectedPlan}});if(metaError){authMessage('가입은 완료됐지만 선택한 회원권 정보 저장에 실패했습니다. 운영자에게 선택한 회원권을 알려 주세요.',mode);updateMemberUI(sessionData.user);return}}
  const {data:latestAuth}=await supabaseClient.auth.getUser();updateMemberUI(latestAuth?.user||sessionData.user);
  if(action==='signup'){$('paymentAfterSignup').classList.remove('hidden');$('login').classList.add('active');$('paymentAfterSignup').scrollIntoView({behavior:'smooth',block:'center'});}
+ if(action==='signup'){
+  $('paymentAfterSignup').classList.remove('hidden');
+  openPanel('signup');
+  $('paymentAfterSignup').scrollIntoView({behavior:'smooth',block:'center'});
+ }
  const latestMeta=(latestAuth?.user||sessionData.user)?.app_metadata||{};
  const approved=!!latestMeta.member_plan_activated;
- authMessage(action==='signup'?'회원가입 완료 · 아래 계좌로 이체하신 뒤 계좌이체 완료에 체크하고, 그 아래에서 로그인해 주세요.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.',mode);
+ authMessage(action==='signup'?'회원가입 완료 · 아래 계좌로 이체하신 뒤 계좌이체 완료를 체크하고 입금자명을 저장해 주세요.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.',mode);
 }
 async function memberSignup(){return callMemberAuth('signup')}
 async function memberLogin(){return callMemberAuth('login')}
