@@ -1,0 +1,145 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+function normalizePhone(value: unknown): string {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  if (/^010\d{8}$/.test(digits)) return `+82${digits.slice(1)}`;
+  if (/^82\d{9,10}$/.test(digits)) return `+${digits}`;
+  if (/^\+82\d{9,10}$/.test(String(value ?? ""))) return String(value);
+  return "";
+}
+
+const validPlans: Record<string, string> = {
+  beginner_month: "beginner",
+  middle_year: "middle",
+  advanced_year: "advanced",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return reply({ error: "허용되지 않은 요청입니다." }, 405);
+  }
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!url || !anonKey || !serviceKey) {
+      console.error("member-auth: required Supabase environment variable is missing");
+      return reply({ error: "서버 설정이 완료되지 않았습니다. 운영자에게 문의해 주세요." }, 500);
+    }
+
+    const body = await req.json();
+    const action = body?.action;
+    const phone = normalizePhone(body?.phone);
+    const password = String(body?.password ?? "");
+
+    if (!["signup", "login"].includes(action)) {
+      return reply({ error: "회원가입 또는 로그인을 선택해 주세요." }, 400);
+    }
+    if (!phone) {
+      return reply({ error: "휴대폰 번호를 확인해 주세요. 010 뒤 8자리를 입력해 주세요." }, 400);
+    }
+    if (password.length < 8) {
+      return reply({ error: "비밀번호는 8자 이상 입력해 주세요." }, 400);
+    }
+
+    const publicClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    if (action === "signup") {
+      const tier = String(body?.tier ?? "");
+      const period = String(body?.period ?? "");
+
+      if (!validPlans[period] || validPlans[period] !== tier) {
+        return reply({ error: "선택한 회원권과 이용기간을 확인해 주세요." }, 400);
+      }
+
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        phone,
+        password,
+        phone_confirm: true,
+        user_metadata: {
+          requested_tier: tier,
+          requested_period: period,
+        },
+      });
+
+      if (createError || !created.user) {
+        console.error("member-auth signup createUser:", createError?.message ?? "user not returned");
+        const message = createError?.message ?? "";
+        if (/already|registered|exists|duplicate/i.test(message)) {
+          return reply({ error: "이미 가입된 휴대폰 번호입니다. 로그인해 주세요." }, 409);
+        }
+        return reply({ error: "회원가입 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 400);
+      }
+
+      const { error: profileError } = await admin.from("profiles").upsert(
+        { id: created.user.id, phone },
+        { onConflict: "id" },
+      );
+
+      if (profileError) {
+        console.error("member-auth profile upsert:", profileError.message);
+        await admin.auth.admin.deleteUser(created.user.id);
+        return reply({ error: "회원 정보 저장에 실패했습니다. 운영자에게 오류를 알려 주세요." }, 500);
+      }
+    }
+
+    const { data: signedIn, error: signInError } = await publicClient.auth.signInWithPassword({
+      phone,
+      password,
+    });
+
+    if (signInError || !signedIn.session || !signedIn.user) {
+      console.error("member-auth signInWithPassword:", signInError?.message ?? "session not returned");
+      if (action === "signup") {
+        return reply({ error: "가입은 처리됐지만 로그인 세션 생성에 실패했습니다. 같은 번호로 로그인해 주세요." }, 500);
+      }
+      return reply({ error: "휴대폰 번호 또는 비밀번호가 올바르지 않습니다." }, 401);
+    }
+
+    const { error: profileSyncError } = await admin.from("profiles").upsert(
+      { id: signedIn.user.id, phone },
+      { onConflict: "id" },
+    );
+    if (profileSyncError) {
+      console.error("member-auth profile sync:", profileSyncError.message);
+      return reply({ error: "로그인 회원정보 동기화에 실패했습니다. 운영자에게 문의해 주세요." }, 500);
+    }
+
+    return reply({
+      success: true,
+      access_token: signedIn.session.access_token,
+      refresh_token: signedIn.session.refresh_token,
+      user: {
+        id: signedIn.user.id,
+        phone: signedIn.user.phone,
+        user_metadata: signedIn.user.user_metadata,
+        app_metadata: signedIn.user.app_metadata,
+      },
+    });
+  } catch (error) {
+    console.error("member-auth unexpected error:", error);
+    return reply({ error: "회원 인증 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." }, 500);
+  }
+});
