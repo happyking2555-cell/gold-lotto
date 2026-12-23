@@ -111,7 +111,7 @@ function adminMemberMarkup(m){
  const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
  const requested=m.requested_tier?(names[m.requested_tier]||m.requested_tier)+' · '+(periods[m.requested_period]||m.requested_period):'신청 정보 없음';
  const tier=m.requested_tier||sub?.tier||'beginner';
- return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><button type="button" class="btn light" style="margin-top:7px;padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+tier+'\')">신청 회원권 확인하기</button></div>';
+ return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">입금 상태: '+(m.payment_completed?'입금 완료 체크됨':'미제출')+' · 입금자명: '+(m.depositor_name||'미입력')+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><button type="button" class="btn light" style="margin-top:7px;padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+tier+'\')">신청 회원권 확인하기</button></div>';
 }
 async function refreshAdminMembers(){
  const box=document.getElementById('adminMembers');
