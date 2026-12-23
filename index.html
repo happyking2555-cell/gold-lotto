@@ -153,7 +153,7 @@ function updateMemberUI(user){
   if(button)button.disabled=used;
   if(status)status.textContent=app.member_plan_activated?'이용기간이 부여되어 회원권을 변경할 수 없습니다.':app.member_plan_change_used?'회원권 변경 1회를 이미 사용했습니다.':'운영자가 이용기간을 부여하기 전까지 1회 변경할 수 있습니다.';
   const approved=!!app.member_plan_activated;
-  const loginNotice=approved?'로그인 완료 · 회원권 승인됨':'입금 확인 중입니다. 운영자 확인 후 이용할 수 있습니다.';
+  const loginNotice=approved?'로그인 완료 · 회원권 승인됨':'입금 확인되면 바로 이용할 수 있습니다.';
   authMessage(loginNotice,'signup');authMessage(loginNotice,'login');
   supabaseClient.from('profiles').upsert({id:user.id,phone},{onConflict:'id'}).then(({error})=>{if(error){authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'signup');authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'login')}});
  }else {authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');}
@@ -185,7 +185,7 @@ async function callMemberAuth(action){
  if(action==='signup'){$('paymentAfterSignup').classList.remove('hidden');$('login').classList.add('active');$('paymentAfterSignup').scrollIntoView({behavior:'smooth',block:'center'});}
  const latestMeta=(latestAuth?.user||sessionData.user)?.app_metadata||{};
  const approved=!!latestMeta.member_plan_activated;
- authMessage(action==='signup'?'회원가입 완료 · 아래 계좌로 이체하신 뒤 계좌이체 완료에 체크하고, 그 아래에서 로그인해 주세요.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인 중입니다. 운영자 확인 후 이용할 수 있습니다.',mode);
+ authMessage(action==='signup'?'회원가입 완료 · 아래 계좌로 이체하신 뒤 계좌이체 완료에 체크하고, 그 아래에서 로그인해 주세요.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인되면 바로 이용할 수 있습니다.',mode);
 }
 async function memberSignup(){return callMemberAuth('signup')}
 async function memberLogin(){return callMemberAuth('login')}
