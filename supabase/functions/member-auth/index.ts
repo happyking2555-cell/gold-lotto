@@ -36,12 +36,35 @@ Deno.serve(async (req) => {
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+      (() => {
+        try {
+          const keys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+          return keys.default ?? "";
+        } catch {
+          return "";
+        }
+      })();
+
+    // Supabase injects named secret keys into Edge Functions automatically.
+    // Keep the legacy service-role key as a fallback for older projects.
+    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceKey) {
+      try {
+        const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+        serviceKey = secretKeys.default ?? "";
+      } catch (error) {
+        console.error("member-auth: could not read SUPABASE_SECRET_KEYS:", error);
+      }
+    }
 
     if (!url || !anonKey || !serviceKey) {
-      console.error("member-auth: required Supabase environment variable is missing");
-      return reply({ error: "서버 설정이 완료되지 않았습니다. 운영자에게 문의해 주세요." }, 500);
+      console.error("member-auth: required Supabase environment variable is missing", {
+        hasUrl: Boolean(url),
+        hasPublishableKey: Boolean(anonKey),
+        hasSecretKey: Boolean(serviceKey),
+      });
+      return reply({ error: "서버 키 설정을 읽지 못했습니다. 운영자 설정을 확인해 주세요." }, 500);
     }
 
     const body = await req.json();
@@ -62,8 +85,17 @@ Deno.serve(async (req) => {
     const publicClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    // New sb_secret keys are not JWTs: send them as apikey only.
+    const adminFetch: typeof fetch = (input, init = {}) => {
+      const headers = new Headers(init.headers);
+      headers.delete("Authorization");
+      headers.set("apikey", serviceKey);
+      return fetch(input, { ...init, headers });
+    };
+
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: adminFetch },
     });
 
     if (action === "signup") {
