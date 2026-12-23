@@ -174,7 +174,7 @@ $('adminPeriod')?.addEventListener('change',()=>{
  const p=$('adminPeriod').value;
  $('adminTier').value=p.startsWith('beginner')?'beginner':p.startsWith('middle')?'middle':'advanced';
 });
-function openPanel(name){authMode=name==='login'?'login':'signup';document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));}
+function openPanel(name){authMode=name==='login'?'login':'signup';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));}
 document.querySelectorAll('.tab,.auth-top-btn').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.tab)));
 const palace=n=>(n-1)%9+1;
 const ranges=[[1,9],[10,19],[20,29],[30,39],[40,45]];
