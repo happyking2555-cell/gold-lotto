@@ -63,9 +63,19 @@ Deno.serve(async (req) => {
         subscriptions = data ?? [];
       }
       const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
-      return reply({ members: (profiles ?? []).map((p: any) => ({
-        user_id: p.id, phone: p.phone ?? "", subscription: byId.get(p.id) ?? null
-      })) });
+      const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (authUsersError) return reply({ error: "회원 신청 정보를 불러오지 못했습니다." }, 500);
+      const authById = new Map((authUsers.users ?? []).map((u: any) => [u.id, u]));
+      return reply({ members: (profiles ?? []).map((p: any) => {
+        const authUser: any = authById.get(p.id);
+        const request = authUser?.app_metadata?.member_plan_request;
+        return {
+          user_id: p.id, phone: p.phone ?? "", subscription: byId.get(p.id) ?? null,
+          requested_tier: request?.tier ?? authUser?.user_metadata?.requested_tier ?? "",
+          requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
+          change_used: !!authUser?.app_metadata?.member_plan_change_used,
+        };
+      }) });
     }
 
     if (action === "assign") {
