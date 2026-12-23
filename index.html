@@ -147,7 +147,7 @@ function updateMemberUI(user){
  }else {authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');}
  checkAdminAccess();
 }
-function updateSignupConsent(){const ok=!!document.getElementById('signupPlan')?.value;const b=document.getElementById('authSignup');if(b){b.disabled=!ok;b.textContent=ok?'회원가입':'회원권을 먼저 선택해 주세요.'}}
+function updateSignupConsent(){const b=document.getElementById('authSignup');if(b){b.disabled=false;b.textContent='회원가입'}}
 document.getElementById('signupPlan')?.addEventListener('change',updateSignupConsent);
 async function callMemberAuth(action){
  const mode=action==='signup'?'signup':'login';
