@@ -113,14 +113,14 @@ Deno.serve(async (req) => {
 
       const now = new Date();
       const { data: existing, error: existingError } = await admin
-        .from("member_subscriptions").select("expires_at")
+        .from("member_subscriptions").select("starts_at,expires_at")
         .eq("user_id", profile.id).maybeSingle();
       if (existingError) return reply({ error: "기존 이용권을 확인하지 못했습니다." }, 500);
 
       const oldExpiry = existing?.expires_at ? new Date(existing.expires_at) : now;
-      const startsAt = oldExpiry > now ? oldExpiry : now;
+      const startsAt = existing?.starts_at && oldExpiry > now ? new Date(existing.starts_at) : now;
       const months = durations[period];
-      const expiresAt = new Date(startsAt);
+      const expiresAt = new Date(oldExpiry > now ? oldExpiry : now);
       expiresAt.setMonth(expiresAt.getMonth() + months);
 
       const { error: saveError } = await admin.from("member_subscriptions").upsert({
