@@ -193,7 +193,19 @@ async function callMemberAuth(action){
  if(password.length<8){authMessage('비밀번호는 8자 이상 입력해 주세요.',mode);return}
  authMessage(action==='signup'?'회원가입 처리 중...':'로그인 중...',mode);
  const selectedPlan=action==='signup'?document.getElementById('signupPlan').value:'';const [requestedTier,requestedPeriod]=selectedPlan?selectedPlan.split('_').reduce((a,v,i)=>{if(i===0)a[0]=v;else a[1]=(a[1]?a[1]+'_':'')+v;return a},['','']):['',''];const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action,phone,password,tier:requestedTier,period:selectedPlan}});
- if(error){authMessage((action==='signup'?'회원가입':'로그인')+' 실패: '+error.message,mode);return}
+ if(error){
+  let detail=error.message||'요청 처리에 실패했습니다.';
+  try{
+    const response=error.context;
+    if(response&&typeof response.clone==='function'){
+      const payload=await response.clone().json();
+      detail=payload?.error||payload?.message||detail;
+    }
+  }catch(parseError){}
+  console.error('member-auth invoke error:',error);
+  authMessage((action==='signup'?'회원가입':'로그인')+' 실패: '+detail,mode);
+  return;
+}
  if(data?.error){authMessage(data.error,mode);return}
  if(!data?.access_token||!data?.refresh_token){authMessage('로그인 응답이 올바르지 않습니다. 엣지함수 배포 상태를 확인해 주세요.',mode);return}
  const {data:sessionData,error:sessionError}=await supabaseClient.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
