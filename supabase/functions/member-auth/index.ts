@@ -48,14 +48,15 @@ Deno.serve(async (req) => {
 
     // Supabase injects named secret keys into Edge Functions automatically.
     // Keep the legacy service-role key as a fallback for older projects.
-    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    let serviceKey = "";
+    try {
+      const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      serviceKey = secretKeys.default ?? "";
+    } catch (error) {
+      console.error("member-auth: could not read SUPABASE_SECRET_KEYS:", error);
+    }
     if (!serviceKey) {
-      try {
-        const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
-        serviceKey = secretKeys.default ?? "";
-      } catch (error) {
-        console.error("member-auth: could not read SUPABASE_SECRET_KEYS:", error);
-      }
+      serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     }
 
     if (!url || !anonKey || !serviceKey) {
