@@ -12,6 +12,15 @@ const reply = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+function constantTimeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) {
+    difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return difference === 0;
+}
+
 function normalizePhone(value: unknown) {
   const digits = String(value ?? "").replace(/\D/g, "");
   if (/^010\d{8}$/.test(digits)) return `+82${digits.slice(1)}`;
@@ -25,30 +34,38 @@ Deno.serve(async (req) => {
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !anonKey || !serviceKey) return reply({ error: "서버 설정을 확인해 주세요." }, 500);
-
-    const authorization = req.headers.get("Authorization");
-    if (!authorization) return reply({ error: "로그인이 필요합니다." }, 401);
-
-    const userClient = createClient(url, anonKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: userData, error: userError } = await userClient.auth.getUser();
-    if (userError || !userData.user) return reply({ error: "로그인 정보를 확인해 주세요." }, 401);
-
-    const admin = createClient(url, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: adminRow, error: adminError } = await admin
-      .from("member_admins").select("user_id").eq("user_id", userData.user.id).maybeSingle();
-    if (adminError) return reply({ error: "운영자 권한을 확인하지 못했습니다." }, 500);
-    if (!adminRow) return reply({ error: "회원관리 권한이 없습니다." }, 403);
+    const adminPassword = Deno.env.get("GOLD_ADMIN_PASSWORD") ?? "";
+    if (!adminPassword) return reply({ error: "관리자 비밀번호 서버 설정이 필요합니다." }, 500);
 
     const body = await req.json();
     const action = body?.action;
+    const suppliedPassword = String(body?.admin_password ?? "");
+    if (!constantTimeEqual(suppliedPassword, adminPassword)) {
+      return reply({ error: "관리자 비밀번호가 올바르지 않습니다." }, 401);
+    }
+    if (action === "verify") return reply({ success: true });
+
+    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceKey) {
+      try {
+        const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+        serviceKey = secretKeys.default ?? "";
+      } catch {
+        serviceKey = "";
+      }
+    }
+    if (!url || !serviceKey) return reply({ error: "서버 설정을 확인해 주세요." }, 500);
+
+    const adminFetch: typeof fetch = (input, init = {}) => {
+      const headers = new Headers(init.headers);
+      headers.delete("Authorization");
+      headers.set("apikey", serviceKey);
+      return fetch(input, { ...init, headers });
+    };
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: adminFetch },
+    });
 
     if (action === "list") {
       const { data: profiles, error: profileError } = await admin
@@ -128,7 +145,7 @@ Deno.serve(async (req) => {
         tier,
         starts_at: startsAt.toISOString(),
         expires_at: expiresAt.toISOString(),
-        updated_by: userData.user.id,
+        updated_by: null,
         updated_at: now.toISOString(),
       }, { onConflict: "user_id" });
       if (saveError) return reply({ error: "회원 등급 저장에 실패했습니다." }, 500);
