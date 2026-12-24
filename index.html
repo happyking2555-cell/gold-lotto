@@ -112,7 +112,18 @@ function adminMemberMarkup(m){
  const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
  const requested=m.requested_tier?(names[m.requested_tier]||m.requested_tier)+' · '+(periods[m.requested_period]||m.requested_period):'신청 정보 없음';
  const tier=m.requested_tier||sub?.tier||'beginner';
- return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">입금 상태: '+(m.payment_completed?'입금 완료 체크됨':'미제출')+' · 입금자명: '+(m.depositor_name||'미입력')+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><button type="button" class="btn light" style="margin-top:7px;padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+tier+'\')">신청 회원권 확인하기</button></div>';
+ const status=m.member_plan_status==='approved'?'승인 완료':m.member_plan_status==='rejected'?'반려됨':'승인 대기';
+ return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">입금 상태: '+(m.payment_completed?'입금 완료 체크됨':'미제출')+' · 입금자명: '+(m.depositor_name||'미입력')+'</div><div class="sub">신청 상태: '+status+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><div class="row" style="gap:7px;margin-top:7px"><button type="button" class="btn light" style="padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+tier+'\')">신청 회원권 확인하기</button><button type="button" class="btn light" style="padding:7px 10px;font-size:12px" onclick="rejectAdminMember(\''+String(m.phone||'')+'\')">반려</button></div></div>';
+}
+async function rejectAdminMember(phone){
+ if(!adminAuthenticated)return;
+ if(!window.confirm('이 회원의 신청을 반려하시겠습니까?'))return;
+ const box=document.getElementById('adminStatus');
+ if(box)box.textContent='반려 처리 중...';
+ const {data,error}=await callMemberAdmin({action:'reject',phone});
+ if(error||!data?.success){if(box)box.textContent='반려 실패: '+(error?.message||data?.error||'처리 오류');return;}
+ if(box)box.textContent='회원 신청을 반려했습니다.';
+ await refreshAdminMembers();
 }
 async function refreshAdminMembers(){
  if(!adminAuthenticated){return;}
@@ -127,6 +138,12 @@ async function refreshAdminMembers(){
 async function checkAdminAccess(){ return; }
 async function refreshMembershipAccess(user){
  membershipAccessReady=false;currentSubscription=null;membershipAccessError=false;
+ if(user.app_metadata?.member_plan_status==='rejected'){
+  membershipAccessReady=true;
+  authMessage('회원 신청이 반려되었습니다. 운영자에게 문의해 주세요.','login');
+  openPanel('login');
+  return;
+ }
  const {data,error}=await supabaseClient.from('member_subscriptions').select('tier,starts_at,expires_at').eq('user_id',user.id).maybeSingle();
  if(currentMember?.id!==user.id)return;
  membershipAccessReady=true;
