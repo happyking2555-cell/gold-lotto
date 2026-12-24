@@ -92,9 +92,35 @@ Deno.serve(async (req) => {
           requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
           payment_completed: !!authUser?.user_metadata?.payment_completed,
           depositor_name: authUser?.user_metadata?.depositor_name ?? "",
+          member_plan_status: authUser?.app_metadata?.member_plan_status ?? "pending",
           change_used: !!authUser?.app_metadata?.member_plan_change_used,
         };
       }) });
+    }
+
+    if (action === "reject") {
+      const phone = normalizePhone(body?.phone);
+      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      const { data: profile, error: findError } = await admin
+        .from("profiles").select("id,phone").eq("phone", phone).maybeSingle();
+      if (findError) return reply({ error: "회원 정보를 조회하지 못했습니다." }, 500);
+      if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
+      const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
+      if (authRecordError || !authRecord?.user) return reply({ error: "회원 신청 정보를 확인하지 못했습니다." }, 500);
+      const { data: activeSubscription, error: subscriptionError } = await admin
+        .from("member_subscriptions").select("expires_at").eq("user_id", profile.id).maybeSingle();
+      if (subscriptionError) return reply({ error: "기존 이용권을 확인하지 못했습니다." }, 500);
+      if (activeSubscription?.expires_at && new Date(activeSubscription.expires_at) > new Date()) {
+        return reply({ error: "현재 이용 중인 회원은 반려할 수 없습니다." }, 409);
+      }
+      const { error: rejectError } = await admin.auth.admin.updateUserById(profile.id, {
+        app_metadata: {
+          ...(authRecord.user.app_metadata ?? {}),
+          member_plan_status: "rejected",
+        },
+      });
+      if (rejectError) return reply({ error: "반려 상태 저장에 실패했습니다." }, 500);
+      return reply({ success: true, phone, status: "rejected" });
     }
 
     if (action === "assign") {
@@ -153,6 +179,7 @@ Deno.serve(async (req) => {
         app_metadata: {
           ...(authRecord.user.app_metadata ?? {}),
           member_plan_activated: true,
+          member_plan_status: "approved",
           member_plan_request: { tier, period },
         },
       });
