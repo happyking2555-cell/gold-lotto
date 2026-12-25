@@ -181,7 +181,7 @@ function updateMemberUI(user){
   authMessage('회원권 승인 상태를 확인하고 있습니다.','login');
   refreshMembershipAccess(user);
   supabaseClient.from('profiles').upsert({id:user.id,phone},{onConflict:'id'}).then(({error})=>{if(error){authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'signup');authMessage('로그인됨. 회원정보 동기화 안내: '+error.message,'login')}});
- }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;document.getElementById('paymentAfterSignup')?.classList.add('hidden');authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('signup');}
+ }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;document.getElementById('paymentAfterSignup')?.classList.add('hidden');authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('home');}
  checkAdminAccess();
 }
 function updateSignupConsent(){const b=document.getElementById('authSignup');if(b){b.disabled=false;b.textContent='회원가입'}}
@@ -287,12 +287,14 @@ $('adminPeriod')?.addEventListener('change',()=>{
  $('adminTier').value=p.startsWith('beginner')?'beginner':p.startsWith('middle')?'middle':'advanced';
 });
 function openPanel(name){
- if(['home','middle','advanced','me'].includes(name)){
+ // 초급·중급 화면은 비로그인 상태에서도 열람할 수 있도록 공개합니다.
+ // 회원 승인·등급 확인이 필요한 개인공간/고급/관리자 기능은 기존 제한을 유지합니다.
+ if(['advanced','me'].includes(name)){
   if(!currentMember){authMessage('회원가입 후 로그인해 주세요.','login');name='login';}
   else if(!membershipAccessReady){authMessage('회원권 승인 상태를 확인하고 있습니다.','login');name='login';}
   else if(membershipAccessError||!currentSubscription){authMessage('입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.','login');name='login';}
   else{
-   const level={beginner:1,middle:2,advanced:3},required={home:1,me:1,middle:2,advanced:3};
+   const level={beginner:1,middle:2,advanced:3},required={me:1,advanced:3};
    if((level[currentSubscription.tier]||0)<required[name]){authMessage('현재 회원권에서 이용할 수 없는 기능입니다.','login');name='login';}
   }
  }
