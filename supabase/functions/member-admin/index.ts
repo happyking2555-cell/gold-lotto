@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
           user_id: authUser.id, phone: authUser.phone ?? "", subscription: byId.get(authUser.id) ?? null,
           requested_tier: request?.tier ?? authUser?.user_metadata?.requested_tier ?? "",
           requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
+          created_at: authUser.created_at ?? null,
           payment_completed: !!authUser?.user_metadata?.payment_completed,
           depositor_name: authUser?.user_metadata?.depositor_name ?? "",
           member_plan_status: authUser?.app_metadata?.member_plan_status ?? "pending",
