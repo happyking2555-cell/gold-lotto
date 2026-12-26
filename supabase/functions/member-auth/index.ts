@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { data: signedIn, error: signInError } = await publicClient.auth.signInWithPassword({
+    let { data: signedIn, error: signInError } = await publicClient.auth.signInWithPassword({
       phone,
       password,
     });
@@ -170,6 +170,15 @@ Deno.serve(async (req) => {
         console.error("member-auth admin role update:", roleError.message);
         return reply({ error: "운영자 권한 설정에 실패했습니다. 서버 설정을 확인해 주세요." }, 500);
       }
+
+      // Sign in again after changing app_metadata so the returned access token
+      // contains the newly assigned admin role.
+      const refreshed = await publicClient.auth.signInWithPassword({ phone, password });
+      if (refreshed.error || !refreshed.data.session || !refreshed.data.user) {
+        console.error("member-auth refreshed admin sign-in:", refreshed.error?.message ?? "session not returned");
+        return reply({ error: "운영자 권한은 저장됐지만 새 로그인 세션 발급에 실패했습니다. 다시 로그인해 주세요." }, 500);
+      }
+      signedIn = refreshed.data;
     }
     const { error: profileSyncError } = await admin.from("profiles").upsert(
       { id: signedIn.user.id, phone },
