@@ -24,6 +24,7 @@ const validPlans: Record<string, string> = {
   beginner_month: "beginner",
   middle_year: "middle",
   advanced_year: "advanced",
+  special_year: "special",
 };
 
 Deno.serve(async (req) => {
