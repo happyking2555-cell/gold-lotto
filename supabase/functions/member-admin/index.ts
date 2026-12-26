@@ -131,10 +131,9 @@ Deno.serve(async (req) => {
         beginner_month: 1,
         middle_year: 12,
         advanced_year: 12,
-        special_year: 12,
       };
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      if (!["beginner", "middle", "advanced", "special"].includes(tier)) return reply({ error: "회원 등급을 선택해 주세요." }, 400);
+      if (!["beginner", "middle", "advanced"].includes(tier)) return reply({ error: "회원 등급을 선택해 주세요." }, 400);
       if (!Object.prototype.hasOwnProperty.call(durations, period)) return reply({ error: "이용기간을 확인해 주세요." }, 400);
       if ((tier === "beginner" && !period.startsWith("beginner_")) ||
           (tier !== "beginner" && period !== `${tier}_year`)) {
