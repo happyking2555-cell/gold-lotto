@@ -34,17 +34,18 @@ Deno.serve(async (req) => {
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
-    const adminPassword = Deno.env.get("GOLD_ADMIN_PASSWORD") ?? "";
-    if (!adminPassword) return reply({ error: "관리자 비밀번호 서버 설정이 필요합니다." }, 500);
-
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+      (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? ""; } catch { return ""; } })();
+    const authorization = req.headers.get("Authorization") ?? "";
+    const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!url || !anonKey || !accessToken) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+    const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
+    if (authError || !authData.user || authData.user.app_metadata?.role !== "admin") {
+      return reply({ error: "관리자 권한이 없습니다." }, 403);
+    }
     const body = await req.json();
     const action = body?.action;
-    const suppliedPassword = String(body?.admin_password ?? "");
-    if (!constantTimeEqual(suppliedPassword, adminPassword)) {
-      return reply({ error: "관리자 비밀번호가 올바르지 않습니다." }, 401);
-    }
-    if (action === "verify") return reply({ success: true });
-
     let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     if (!serviceKey) {
       try {
