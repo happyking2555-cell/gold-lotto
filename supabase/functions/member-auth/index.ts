@@ -180,6 +180,11 @@ Deno.serve(async (req) => {
       return reply({ error: "로그인 회원정보 동기화에 실패했습니다. 운영자에게 문의해 주세요." }, 500);
     }
 
+    const isConfiguredAdmin = normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE")) === phone;
+    const returnedAppMetadata = isConfiguredAdmin
+      ? { ...(signedIn.user.app_metadata ?? {}), role: "admin" }
+      : (signedIn.user.app_metadata ?? {});
+
     return reply({
       success: true,
       access_token: signedIn.session.access_token,
@@ -188,7 +193,7 @@ Deno.serve(async (req) => {
         id: signedIn.user.id,
         phone: signedIn.user.phone,
         user_metadata: signedIn.user.user_metadata,
-        app_metadata: signedIn.user.app_metadata,
+        app_metadata: returnedAppMetadata,
       },
     });
   } catch (error) {
