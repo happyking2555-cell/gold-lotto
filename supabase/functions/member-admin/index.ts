@@ -70,14 +70,14 @@ Deno.serve(async (req) => {
 
     if (action === "list") {
       const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
-      if (authUsersError) return reply({ error: "회원 신청 정보를 불러오지 못했습니다." }, 500);
+      if (authUsersError) { console.error("member-admin listUsers:", authUsersError); return reply({ error: "회원 신청 정보를 불러오지 못했습니다: " + authUsersError.message, code: authUsersError.code ?? null }, 500); }
       const users = (authUsers.users ?? []).filter((u: any) => !!u.phone);
       const ids = users.map((u: any) => u.id);
       let subscriptions: any[] = [];
       if (ids.length) {
         const { data, error } = await admin.from("member_subscriptions")
           .select("user_id,tier,starts_at,expires_at").in("user_id", ids);
-        if (error) return reply({ error: "회원 이용권 정보를 불러오지 못했습니다." }, 500);
+        if (error) { console.error("member-admin subscriptions:", error); return reply({ error: "회원 이용권 정보를 불러오지 못했습니다: " + error.message, code: error.code ?? null }, 500); }
         subscriptions = data ?? [];
       }
       const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
@@ -204,6 +204,6 @@ Deno.serve(async (req) => {
     return reply({ error: "요청을 확인해 주세요." }, 400);
   } catch (error) {
     console.error("member-admin error:", error);
-    return reply({ error: "회원관리 처리 중 오류가 발생했습니다." }, 500);
+    return reply({ error: "회원관리 처리 중 오류가 발생했습니다: " + (error instanceof Error ? error.message : String(error)) }, 500);
   }
 });
