@@ -112,8 +112,9 @@ function adminMemberMarkup(m){
  const active=sub?.expires_at && new Date(sub.expires_at)>new Date();
  const requested=m.requested_tier?(names[m.requested_tier]||m.requested_tier)+' · '+(periods[m.requested_period]||m.requested_period):'신청 정보 없음';
  const tier=m.requested_tier||sub?.tier||'beginner';
- const status=m.member_plan_status==='approved'?'승인 완료':m.member_plan_status==='rejected'?'반려됨':'승인 대기';
- return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+String(m.phone||'번호 없음')+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">입금 상태: '+(m.payment_completed?'입금 완료 체크됨':'미제출')+' · 입금자명: '+(m.depositor_name||'미입력')+'</div><div class="sub">신청 상태: '+status+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><div class="row" style="gap:7px;margin-top:7px"><button type="button" class="btn light" style="padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+String(m.phone||'')+'\',\''+tier+'\')">신청 회원권 확인하기</button><button type="button" class="btn light" style="padding:7px 10px;font-size:12px" onclick="rejectAdminMember(\''+String(m.phone||'')+'\')">반려</button></div></div>';
+ const status=m.member_plan_status==='approved'?'승인 완료':m.member_plan_status==='rejected'?'반려됨':m.member_plan_status==='suspended'?'이용 정지':'승인 대기';
+ const phone=String(m.phone||'');
+ return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+phone+'</b><div class="sub">신청 회원권: '+requested+(m.change_used?' · 변경 1회 사용':'')+'</div><div class="sub">입금 상태: '+(m.payment_completed?'입금 완료 체크됨':'미제출')+' · 입금자명: '+(m.depositor_name||'미입력')+'</div><div class="sub">신청 상태: '+status+'</div><div class="sub">승인 등급: '+(sub?names[sub.tier]||sub.tier:'미부여')+' · 만료일: '+expiry+' · '+(active?'이용 중':'만료/미부여')+'</div><div class="row" style="gap:7px;margin-top:7px;flex-wrap:wrap"><button type="button" class="btn light" style="padding:7px 10px;font-size:12px" onclick="prepareAdminMember(\''+phone+'\',\''+tier+'\')">회원권 선택</button><button type="button" class="btn light" style="padding:7px 10px;font-size:12px" onclick="rejectAdminMember(\''+phone+'\')">반려</button><button type="button" class="btn danger" style="padding:7px 10px;font-size:12px" onclick="setAdminMemberAccess(\''+phone+'\',\''+(m.member_plan_status==='suspended'?'restore':'suspend')+'\')">'+(m.member_plan_status==='suspended'?'이용 재개':'이용 정지')+'</button></div></div>';
 }
 async function rejectAdminMember(phone){
  if(!adminAuthenticated)return;
@@ -123,6 +124,17 @@ async function rejectAdminMember(phone){
  const {data,error}=await callMemberAdmin({action:'reject',phone});
  if(error||!data?.success){if(box)box.textContent='반려 실패: '+(error?.message||data?.error||'처리 오류');return;}
  if(box)box.textContent='회원 신청을 반려했습니다.';
+ await refreshAdminMembers();
+}
+async function setAdminMemberAccess(phone,action){
+ if(!adminAuthenticated)return;
+ const label=action==='suspend'?'이용을 정지':'이용을 재개';
+ if(!window.confirm('이 회원의 '+label+'하시겠습니까?'))return;
+ const box=document.getElementById('adminStatus');
+ if(box)box.textContent=label+' 처리 중...';
+ const {data,error}=await callMemberAdmin({action,phone});
+ if(error||!data?.success){if(box)box.textContent=label+' 실패: '+(error?.message||data?.error||'처리 오류');return;}
+ if(box)box.textContent='회원 '+label+'했습니다.';
  await refreshAdminMembers();
 }
 async function refreshAdminMembers(){
@@ -151,6 +163,7 @@ async function refreshMembershipAccess(user){
   authMessage('운영자 로그인 완료 · 고급 및 관리자 기능을 이용할 수 있습니다.','login');
   return;
  }
+ if(user.app_metadata?.member_plan_status==='suspended'){membershipAccessReady=true;authMessage('회원 이용이 운영자에 의해 정지되었습니다.','login');openPanel('login');return;}
  if(user.app_metadata?.member_plan_status==='rejected'){
   membershipAccessReady=true;
   authMessage('회원 신청이 반려되었습니다. 운영자에게 문의해 주세요.','login');
