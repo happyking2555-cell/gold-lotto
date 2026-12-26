@@ -88,6 +88,23 @@ async function callMemberAdmin(body){
  if(!supabaseClient)return {error:{message:'Supabase 연결을 확인해 주세요.'}};
  return await supabaseClient.functions.invoke('member-admin',{body});
 }
+function setMemberTabAccess(){
+ const isAdmin=currentMember?.app_metadata?.role==='admin';
+ const tier=currentSubscription?.tier||'';
+ const level={beginner:1,middle:2,advanced:3};
+ const allowed=isAdmin?3:(membershipAccessReady&&!membershipAccessError&&currentSubscription?(level[tier]||0):0);
+ const tabs={home:1,middle:2,advanced:3};
+ Object.entries(tabs).forEach(([name,rank])=>{
+  const tab=document.querySelector('.tab[data-tab="'+name+'"]');
+  if(tab)tab.classList.toggle('hidden',rank>allowed);
+ });
+ const me=document.querySelector('.tab[data-tab="me"]');
+ if(me)me.classList.toggle('hidden',!isAdmin&&allowed===0);
+ if(allowed===0){
+  const active=document.querySelector('.tab.active');
+  if(active&&['home','middle','advanced','me'].includes(active.dataset.tab))openPanel(currentMember?'login':'home');
+ }
+}
 function setAdminVisible(visible){
  const tab=document.getElementById('adminTab');
  if(tab)tab.classList.toggle('hidden',!visible);
@@ -173,7 +190,7 @@ async function refreshMembershipAccess(user){
  membershipAccessReady=false;currentSubscription=null;membershipAccessError=false;
  if(user.app_metadata?.role==='admin'){
   currentSubscription={tier:'advanced',starts_at:'2000-01-01T00:00:00.000Z',expires_at:'2999-12-31T23:59:59.999Z'};
-  membershipAccessReady=true;setAdminVisible(true);
+  membershipAccessReady=true;setAdminVisible(true);setMemberTabAccess();
   authMessage('운영자 로그인 완료 · 고급 및 관리자 기능을 이용할 수 있습니다.','login');
   return;
  }
@@ -193,10 +210,10 @@ async function refreshMembershipAccess(user){
  if(currentSubscription){
   const target=currentSubscription.tier==='advanced'?'advanced':currentSubscription.tier==='middle'?'middle':'home';
   const notice='회원권 승인 완료 · '+({beginner:'초급',middle:'중급',advanced:'고급'}[currentSubscription.tier]||'회원')+' 이용이 가능합니다.';
-  authMessage(notice,'login');authMessage(notice,'signup');openPanel(target);
+  authMessage(notice,'login');authMessage(notice,'signup');setMemberTabAccess();openPanel(target);
  }else{
   const notice='입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.';
-  authMessage(notice,'login');authMessage(notice,'signup');
+  authMessage(notice,'login');authMessage(notice,'signup');setMemberTabAccess();
   if(document.getElementById('paymentAfterSignup')?.classList.contains('hidden'))openPanel('login');
   else openPanel('signup');
  }
@@ -220,7 +237,7 @@ function updateMemberUI(user){
   if(status)status.textContent=app.member_plan_activated?'이용기간이 부여되어 회원권을 변경할 수 없습니다.':app.member_plan_change_used?'회원권 변경 1회를 이미 사용했습니다.':'운영자가 이용기간을 부여하기 전까지 1회 변경할 수 있습니다.';
   authMessage('회원권 승인 상태를 확인하고 있습니다.','login');
   refreshMembershipAccess(user);
- }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;document.getElementById('paymentAfterSignup')?.classList.add('hidden');authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('home');}
+ }else {currentSubscription=null;membershipAccessReady=false;membershipAccessError=false;setMemberTabAccess();document.getElementById('paymentAfterSignup')?.classList.add('hidden');authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('home');}
  checkAdminAccess();
 }
 function updateSignupConsent(){const b=document.getElementById('authSignup');if(b){b.disabled=false;b.textContent='회원가입'}}
@@ -308,7 +325,14 @@ $('adminPeriod')?.addEventListener('change',()=>{
  $('adminTier').value=p.startsWith('beginner')?'beginner':p.startsWith('middle')?'middle':'advanced';
 });
 function openPanel(name){
- // 초급·중급·고급 화면은 누구나 열람할 수 있습니다. 실제 고급 기능 실행은 승인된 고급 회원만 가능합니다.
+ const isAdmin=currentMember?.app_metadata?.role==='admin';
+ const tier=currentSubscription?.tier||'';
+ const level={beginner:1,middle:2,advanced:3};
+ const required={home:1,middle:2,advanced:3};
+ if(['home','middle','advanced'].includes(name)&&!isAdmin){
+  const allowed=membershipAccessReady&&!membershipAccessError&&currentSubscription?(level[tier]||0):0;
+  if(allowed<(required[name]||99))name=currentMember?'login':'signup';
+ }
  if(name==='me'){
   if(!currentMember){authMessage('회원가입 후 로그인해 주세요.','login');name='login';}
   else if(!membershipAccessReady){authMessage('회원권 승인 상태를 확인하고 있습니다.','login');name='login';}
@@ -318,7 +342,7 @@ function openPanel(name){
    if((level[currentSubscription.tier]||0)<1){authMessage('현재 회원권에서 이용할 수 없는 기능입니다.','login');name='login';}
   }
  }
- if(name==='admin'&&document.getElementById('adminTab')?.classList.contains('hidden'))name=currentSubscription?'home':'login';
+ if(name==='admin'&&!isAdmin)name=currentMember?'login':'signup';
  authMode=name==='login'?'login':'signup';
  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));
