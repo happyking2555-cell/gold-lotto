@@ -111,6 +111,7 @@ Deno.serve(async (req) => {
         phone,
         password,
         phone_confirm: true,
+        app_metadata: normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE")) === phone ? { role: "admin" } : {},
         user_metadata: {
           requested_tier: tier,
           requested_period: period,
@@ -160,6 +161,16 @@ Deno.serve(async (req) => {
       return reply({ error: "휴대폰 번호 또는 비밀번호가 올바르지 않습니다." }, 401);
     }
 
+    if (normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE")) === phone &&
+        signedIn.user.app_metadata?.role !== "admin") {
+      const { error: roleError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
+        app_metadata: { ...(signedIn.user.app_metadata ?? {}), role: "admin" },
+      });
+      if (roleError) {
+        console.error("member-auth admin role update:", roleError.message);
+        return reply({ error: "운영자 권한 설정에 실패했습니다. 서버 설정을 확인해 주세요." }, 500);
+      }
+    }
     const { error: profileSyncError } = await admin.from("profiles").upsert(
       { id: signedIn.user.id, phone },
       { onConflict: "id" },
