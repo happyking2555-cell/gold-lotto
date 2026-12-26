@@ -69,10 +69,10 @@ Deno.serve(async (req) => {
     });
 
     if (action === "list") {
-      const { data: profiles, error: profileError } = await admin
-        .from("profiles").select("id, phone").order("phone", { ascending: true }).limit(500);
-      if (profileError) return reply({ error: "회원 목록을 불러오지 못했습니다." }, 500);
-      const ids = (profiles ?? []).map((p: {id:string}) => p.id);
+      const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (authUsersError) return reply({ error: "회원 신청 정보를 불러오지 못했습니다." }, 500);
+      const users = (authUsers.users ?? []).filter((u: any) => !!u.phone);
+      const ids = users.map((u: any) => u.id);
       let subscriptions: any[] = [];
       if (ids.length) {
         const { data, error } = await admin.from("member_subscriptions")
@@ -81,14 +81,10 @@ Deno.serve(async (req) => {
         subscriptions = data ?? [];
       }
       const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
-      const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
-      if (authUsersError) return reply({ error: "회원 신청 정보를 불러오지 못했습니다." }, 500);
-      const authById = new Map((authUsers.users ?? []).map((u: any) => [u.id, u]));
-      return reply({ members: (profiles ?? []).map((p: any) => {
-        const authUser: any = authById.get(p.id);
+      return reply({ members: users.map((authUser: any) => {
         const request = authUser?.app_metadata?.member_plan_request;
         return {
-          user_id: p.id, phone: p.phone ?? "", subscription: byId.get(p.id) ?? null,
+          user_id: authUser.id, phone: authUser.phone ?? "", subscription: byId.get(authUser.id) ?? null,
           requested_tier: request?.tier ?? authUser?.user_metadata?.requested_tier ?? "",
           requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
           payment_completed: !!authUser?.user_metadata?.payment_completed,
@@ -99,12 +95,27 @@ Deno.serve(async (req) => {
       }) });
     }
 
+    if (action === "suspend" || action === "restore") {
+      const phone = normalizePhone(body?.phone);
+      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      const nextStatus = action === "suspend" ? "suspended" : (target.app_metadata?.member_plan_activated ? "approved" : "pending");
+      const { error } = await admin.auth.admin.updateUserById(target.id, {
+        app_metadata: { ...(target.app_metadata ?? {}), member_plan_status: nextStatus },
+      });
+      if (error) return reply({ error: "회원 상태 변경에 실패했습니다." }, 500);
+      return reply({ success: true, phone, status: nextStatus });
+    }
+
     if (action === "reject") {
       const phone = normalizePhone(body?.phone);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      const { data: profile, error: findError } = await admin
-        .from("profiles").select("id,phone").eq("phone", phone).maybeSingle();
-      if (findError) return reply({ error: "회원 정보를 조회하지 못했습니다." }, 500);
+      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      const profile: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
       const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
       if (authRecordError || !authRecord?.user) return reply({ error: "회원 신청 정보를 확인하지 못했습니다." }, 500);
@@ -141,9 +152,9 @@ Deno.serve(async (req) => {
         return reply({ error: "선택한 등급과 이용기간이 맞지 않습니다." }, 400);
       }
 
-      const { data: profile, error: findError } = await admin
-        .from("profiles").select("id,phone").eq("phone", phone).maybeSingle();
-      if (findError) return reply({ error: "회원 정보를 조회하지 못했습니다." }, 500);
+      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      const profile: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
 
       const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
