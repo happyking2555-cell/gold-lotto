@@ -238,8 +238,9 @@ async function callMemberAuth(action){
   $('paymentAfterSignup').scrollIntoView({behavior:'smooth',block:'center'});
  }
  const latestMeta=(latestAuth?.user||sessionData.user)?.app_metadata||{};
+ const isAdmin=latestMeta.role==='admin';
  const approved=!!latestMeta.member_plan_activated;
- authMessage(action==='signup'?'회원가입 완료 · 아래 계좌로 이체하신 뒤 계좌이체 완료를 체크하고 입금자명을 저장해 주세요.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.',mode);
+ authMessage(action==='signup'?'회원가입 완료 · 아래 계좌로 이체하신 뒤 계좌이체 완료를 체크하고 입금자명을 저장해 주세요.':isAdmin?'운영자 로그인 완료 · 고급 및 관리자 기능을 이용할 수 있습니다.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인 중입니다. 운영자 승인 후 이용할 수 있습니다.',mode);
 }
 async function memberSignup(){return callMemberAuth('signup')}
 async function memberLogin(){return callMemberAuth('login')}
