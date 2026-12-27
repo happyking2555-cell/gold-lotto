@@ -202,14 +202,13 @@ Deno.serve(async (req) => {
             storedExpiryKst.getUTCFullYear(),
             storedExpiryKst.getUTCMonth(),
             storedExpiryKst.getUTCDate(),
-            23, 59, 59, 999
+            0, 0, 0, 0
           ) - 9 * 60 * 60 * 1000)
         : now;
       const extendingActivePeriod = !!existing?.expires_at && oldExpiry > now;
       const startsAt = extendingActivePeriod && existing?.starts_at ? new Date(existing.starts_at) : now;
       const months = durations[period];
-      // 만료일은 달력 날짜의 마지막 시각(23:59:59.999)으로 저장해
-      // 해당 날짜까지 이용하고 다음 날 0시부터 차단합니다.
+      // 만료일 당일 00:00(KST)부터 이용을 차단합니다.
       const baseDate = extendingActivePeriod ? oldExpiry : now;
       // 서비스 기준 시간대는 한국(KST, UTC+9)입니다.
       const kstBaseDate = new Date(baseDate.getTime() + 9 * 60 * 60 * 1000);
@@ -219,7 +218,7 @@ Deno.serve(async (req) => {
         targetMonth.getUTCFullYear(),
         targetMonth.getUTCMonth(),
         Math.min(kstBaseDate.getUTCDate(), lastDay),
-        23, 59, 59, 999
+        0, 0, 0, 0
       ) - 9 * 60 * 60 * 1000);
 
       const { error: saveError } = await admin.from("member_subscriptions").upsert({
