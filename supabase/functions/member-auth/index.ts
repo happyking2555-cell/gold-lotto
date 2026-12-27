@@ -214,6 +214,20 @@ Deno.serve(async (req) => {
       }
       signedIn = refreshed.data;
     }
+    // A successful normal login cancels any pending password-reset request.
+    if (action === "login" && signedIn.user.app_metadata?.password_reset_requested_at) {
+      const { password_reset_requested_at: _resetRequestedAt, ...remainingAppMetadata } =
+        signedIn.user.app_metadata ?? {};
+      const { error: clearResetError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
+        app_metadata: remainingAppMetadata,
+      });
+      if (clearResetError) {
+        console.error("member-auth clear password reset request:", clearResetError.message);
+      } else {
+        signedIn.user.app_metadata = remainingAppMetadata;
+      }
+    }
+
     const { error: profileSyncError } = await admin.from("profiles").upsert(
       { id: signedIn.user.id, phone },
       { onConflict: "id" },
