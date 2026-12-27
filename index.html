@@ -244,6 +244,13 @@ async function checkAdminAccess(){
  if(isAdmin)await refreshAdminMembers();
 }
 function formatMemberDate(value){return value?new Date(value).toLocaleDateString('ko-KR'):'-';}
+function getMembershipExpiryTime(value){
+ if(!value)return 0;
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return 0;
+ const kstDate=new Date(date.getTime()+9*60*60*1000);
+ return Date.UTC(kstDate.getUTCFullYear(),kstDate.getUTCMonth(),kstDate.getUTCDate(),23,59,59,999)-9*60*60*1000;
+}
 function updateMemberPeriodInfo(state){
  const box=document.getElementById('memberPeriodInfo'),textBox=document.getElementById('memberPeriodText'),renewButton=document.getElementById('openRenewalPayment');
  if(!box||!textBox)return;
@@ -258,7 +265,7 @@ function updateMemberPeriodInfo(state){
  }
  const sub=memberPeriodRecord,tierName=({beginner:'초급',middle:'중급',advanced:'고급'}[sub.tier]||'회원');
  const start=formatMemberDate(sub.starts_at),expiry=formatMemberDate(sub.expires_at);
- const remaining=Math.ceil((new Date(sub.expires_at).getTime()-Date.now())/86400000);
+ const remaining=Math.ceil((getMembershipExpiryTime(sub.expires_at)-Date.now())/86400000);
  if(remaining<=0){
   textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+' · 이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 다시 이용할 수 있습니다.';
   if(renewButton)renewButton.classList.remove('hidden');
@@ -294,7 +301,7 @@ function preparePaymentPanel(user){
 }
 function scheduleMembershipExpiry(){
  if(membershipExpiryTimer){clearTimeout(membershipExpiryTimer);membershipExpiryTimer=null;}
- const expiresAt=currentSubscription?.expires_at?new Date(currentSubscription.expires_at).getTime():0;
+ const expiresAt=getMembershipExpiryTime(currentSubscription?.expires_at);
  if(!expiresAt||!Number.isFinite(expiresAt))return;
  const checkExpiry=()=>{
   if(!currentMember||!currentSubscription)return;
@@ -360,7 +367,7 @@ async function refreshMembershipAccess(user){
  }
  memberPeriodRecord=data||null;
  const now=new Date();
- currentSubscription=data&&new Date(data.starts_at)<=now&&new Date(data.expires_at)>now?data:null;
+ currentSubscription=data&&new Date(data.starts_at)<=now&&getMembershipExpiryTime(data.expires_at)>now?data:null;
  if(currentSubscription)scheduleMembershipExpiry();
  if(currentSubscription){
   const target=currentSubscription.tier==='advanced'?'advanced':currentSubscription.tier==='middle'?'middle':'home';
