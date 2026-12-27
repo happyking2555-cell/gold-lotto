@@ -214,18 +214,24 @@ Deno.serve(async (req) => {
       }
       signedIn = refreshed.data;
     }
-    // A successful normal login cancels any pending password-reset request.
+    // A successful normal login cancels the pending request.
+    // Explicitly write null because omitting a key may leave it in app_metadata.
     if (action === "login" && signedIn.user.app_metadata?.password_reset_requested_at) {
-      const { password_reset_requested_at: _resetRequestedAt, ...remainingAppMetadata } =
-        signedIn.user.app_metadata ?? {};
-      const { error: clearResetError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
-        app_metadata: remainingAppMetadata,
-      });
+      const clearedAppMetadata = {
+        ...(signedIn.user.app_metadata ?? {}),
+        password_reset_requested_at: null,
+      };
+      const { data: clearedUser, error: clearResetError } =
+        await admin.auth.admin.updateUserById(signedIn.user.id, {
+          app_metadata: clearedAppMetadata,
+        });
       if (clearResetError) {
         console.error("member-auth clear password reset request:", clearResetError.message);
-      } else {
-        signedIn.user.app_metadata = remainingAppMetadata;
+        return reply({
+          error: "로그인은 성공했지만 비밀번호 분실 신청 취소에 실패했습니다. 운영자에게 알려 주세요.",
+        }, 500);
       }
+      signedIn.user.app_metadata = clearedUser.user?.app_metadata ?? clearedAppMetadata;
     }
 
     const { error: profileSyncError } = await admin.from("profiles").upsert(
