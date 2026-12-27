@@ -57,10 +57,12 @@ Deno.serve(async (req) => {
     }
     if (!url || !serviceKey) return reply({ error: "서버 설정을 확인해 주세요." }, 500);
 
+    // Supabase sb_secret keys are not JWTs. Send the service key as apikey
+    // only, matching the working member-auth function.
     const adminFetch: typeof fetch = (input, init = {}) => {
       const headers = new Headers(init.headers);
+      headers.delete("Authorization");
       headers.set("apikey", serviceKey);
-      headers.set("Authorization", `Bearer ${serviceKey}`);
       return fetch(input, { ...init, headers });
     };
     const admin = createClient(url, serviceKey, {
