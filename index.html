@@ -100,7 +100,7 @@ function setMemberTabAccess(){
   if(tab){tab.classList.toggle('hidden',rank>allowed);tab.style.display=rank<=allowed?'':'none';}
  });
  const me=document.querySelector('.tab[data-tab="me"]');
- if(me){const show=isAdmin||allowed>0;me.classList.toggle('hidden',!show);me.style.display=show?'':'none';}
+ if(me){me.classList.toggle('hidden',!isAdmin);me.style.display=isAdmin?'':'none';}
  if(allowed===0){
   const active=document.querySelector('.tab.active');
   if(active&&['home','middle','advanced','me'].includes(active.dataset.tab))openPanel(currentMember?'login':'home');
