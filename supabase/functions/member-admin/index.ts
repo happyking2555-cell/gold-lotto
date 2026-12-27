@@ -113,29 +113,27 @@ Deno.serve(async (req) => {
       return reply({ success: true, phone, status: nextStatus });
     }
 
-    if (action === "reject") {
+    if (action === "delete") {
       const phone = normalizePhone(body?.phone);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
-      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
-      const profile: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
-      if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
-      const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
-      if (authRecordError || !authRecord?.user) return reply({ error: "회원 신청 정보를 확인하지 못했습니다." }, 500);
-      const { data: activeSubscription, error: subscriptionError } = await admin
-        .from("member_subscriptions").select("expires_at").eq("user_id", profile.id).maybeSingle();
-      if (subscriptionError) return reply({ error: "기존 이용권을 확인하지 못했습니다." }, 500);
-      if (activeSubscription?.expires_at && new Date(activeSubscription.expires_at) > new Date()) {
-        return reply({ error: "현재 이용 중인 회원은 반려할 수 없습니다." }, 409);
+      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
+      const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (target.app_metadata?.role === "admin") return reply({ error: "관리자 계정은 회원 목록에서 삭제할 수 없습니다." }, 403);
+
+      const { error: subscriptionDeleteError } = await admin
+        .from("member_subscriptions").delete().eq("user_id", target.id);
+      if (subscriptionDeleteError) {
+        console.error("member-admin delete subscription:", subscriptionDeleteError);
+        return reply({ error: "회원 이용권 정보를 삭제하지 못했습니다: " + subscriptionDeleteError.message, code: subscriptionDeleteError.code ?? null }, 500);
       }
-      const { error: rejectError } = await admin.auth.admin.updateUserById(profile.id, {
-        app_metadata: {
-          ...(authRecord.user.app_metadata ?? {}),
-          member_plan_status: "rejected",
-        },
-      });
-      if (rejectError) return reply({ error: "반려 상태 저장에 실패했습니다." }, 500);
-      return reply({ success: true, phone, status: "rejected" });
+      const { error: deleteError } = await admin.auth.admin.deleteUser(target.id);
+      if (deleteError) {
+        console.error("member-admin delete user:", deleteError);
+        return reply({ error: "회원 계정 삭제에 실패했습니다: " + deleteError.message }, 500);
+      }
+      return reply({ success: true, phone, status: "deleted" });
     }
 
     if (action === "assign") {
