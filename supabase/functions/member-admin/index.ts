@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
           depositor_name: authUser?.user_metadata?.depositor_name ?? "",
           member_plan_status: authUser?.app_metadata?.member_plan_status ?? "pending",
           change_used: !!authUser?.app_metadata?.member_plan_change_used,
+          password_reset_requested_at: authUser?.app_metadata?.password_reset_requested_at ?? null,
         };
       }) });
     }
@@ -113,6 +114,24 @@ Deno.serve(async (req) => {
       return reply({ success: true, phone, status: nextStatus });
     }
 
+    if (action === "issue_temp_password") {
+      const phone = normalizePhone(body?.phone);
+      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (!target.app_metadata?.password_reset_requested_at) return reply({ error: "비밀번호 분실 신청이 없습니다." }, 409);
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+      const random = new Uint8Array(14); crypto.getRandomValues(random);
+      const temporaryPassword = Array.from(random, value => alphabet[value % alphabet.length]).join("");
+      const { error } = await admin.auth.admin.updateUserById(target.id, {
+        password: temporaryPassword,
+        app_metadata: { ...(target.app_metadata ?? {}), password_reset_requested_at: null, must_change_password: true },
+      });
+      if (error) return reply({ error: "임시 비밀번호 발급에 실패했습니다." }, 500);
+      return reply({ success: true, phone, temporary_password: temporaryPassword });
+    }
     if (action === "delete") {
       const phone = normalizePhone(body?.phone);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
