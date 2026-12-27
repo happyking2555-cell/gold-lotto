@@ -179,18 +179,21 @@ Deno.serve(async (req) => {
 
       const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
       if (authRecordError || !authRecord?.user) return reply({ error: "회원의 신청 정보를 확인하지 못했습니다." }, 500);
-      const requestMeta = authRecord.user.app_metadata?.member_plan_request;
-      const requestedPeriod = requestMeta?.period ?? authRecord.user.user_metadata?.requested_period;
-      const requestedTier = requestMeta?.tier ?? authRecord.user.user_metadata?.requested_tier;
-      if (requestedPeriod && (requestedPeriod !== period || requestedTier !== tier)) {
-        return reply({ error: "회원이 마지막으로 신청한 회원권과 승인하려는 회원권이 다릅니다. 신청 내용을 확인해 주세요." }, 409);
+      const paymentMeta = authRecord.user.user_metadata ?? {};
+      const paymentSubmittedAt = paymentMeta.payment_submitted_at ? new Date(paymentMeta.payment_submitted_at) : null;
+      if (paymentMeta.payment_completed !== true || !String(paymentMeta.depositor_name ?? "").trim() ||
+          !paymentSubmittedAt || Number.isNaN(paymentSubmittedAt.getTime())) {
+        return reply({ error: "회원의 이체 완료 신청이 없습니다. 입금자명과 이체 완료 접수를 먼저 확인해 주세요." }, 409);
       }
 
       const now = new Date();
       const { data: existing, error: existingError } = await admin
-        .from("member_subscriptions").select("starts_at,expires_at")
+        .from("member_subscriptions").select("starts_at,expires_at,updated_at")
         .eq("user_id", profile.id).maybeSingle();
       if (existingError) return reply({ error: "기존 이용권을 확인하지 못했습니다." }, 500);
+      if (existing?.updated_at && paymentSubmittedAt <= new Date(existing.updated_at)) {
+        return reply({ error: "최근 이용권 승인 이후 새 이체 완료 신청이 없습니다. 회원의 새 입금 접수를 확인해 주세요." }, 409);
+      }
 
       const oldExpiry = existing?.expires_at ? new Date(existing.expires_at) : now;
       const startsAt = existing?.starts_at && oldExpiry > now ? new Date(existing.starts_at) : now;
@@ -213,6 +216,12 @@ Deno.serve(async (req) => {
           member_plan_activated: true,
           member_plan_status: "approved",
           member_plan_request: { tier, period },
+        },
+        user_metadata: {
+          ...(authRecord.user.user_metadata ?? {}),
+          requested_tier: tier,
+          requested_period: period,
+          payment_completed: false,
         },
       });
       if (metadataError) return reply({ error: "이용권은 저장됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
