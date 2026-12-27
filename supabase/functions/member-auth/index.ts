@@ -73,13 +73,13 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(body?.phone);
     const password = String(body?.password ?? "");
 
-    if (!["signup", "login"].includes(action)) {
-      return reply({ error: "회원가입 또는 로그인을 선택해 주세요." }, 400);
+    if (!["signup", "login", "reset_request", "change_password"].includes(action)) {
+      return reply({ error: "요청을 확인해 주세요." }, 400);
     }
-    if (!phone) {
+    if (!phone && action !== "change_password") {
       return reply({ error: "휴대폰 번호를 확인해 주세요. 010 뒤 8자리를 입력해 주세요." }, 400);
     }
-    if (password.length < 8) {
+    if (["signup", "login"].includes(action) && password.length < 8) {
       return reply({ error: "비밀번호는 8자 이상 입력해 주세요." }, 400);
     }
 
@@ -98,6 +98,40 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
+    if (action === "reset_request") {
+      const generic = { success: true, message: "신청이 접수되었습니다. 가입 정보가 확인되면 운영자가 처리합니다." };
+      const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      if (usersError) return reply(generic);
+      const target = (users.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      if (target) {
+        const requestedAt = target.app_metadata?.password_reset_requested_at;
+        const requestedMs = requestedAt ? new Date(requestedAt).getTime() : 0;
+        if (!requestedMs || Date.now() - requestedMs >= 15 * 60 * 1000) {
+          const { error } = await admin.auth.admin.updateUserById(target.id, {
+            app_metadata: { ...(target.app_metadata ?? {}), password_reset_requested_at: new Date().toISOString() },
+          });
+          if (error) console.error("member-auth reset request save:", error.message);
+        }
+      }
+      return reply(generic);
+    }
+    if (action === "change_password") {
+      const authorization = req.headers.get("Authorization") ?? "";
+      const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      const newPassword = String(body?.new_password ?? "");
+      if (!accessToken) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+      if (newPassword.length < 8) return reply({ error: "새 비밀번호는 8자 이상 입력해 주세요." }, 400);
+      const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
+      if (authError || !authData.user) return reply({ error: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요." }, 401);
+      if (!authData.user.app_metadata?.must_change_password) return reply({ error: "비밀번호 변경이 필요한 계정이 아닙니다." }, 403);
+      const { error } = await admin.auth.admin.updateUserById(authData.user.id, {
+        password: newPassword,
+        app_metadata: { ...(authData.user.app_metadata ?? {}), must_change_password: false },
+      });
+      if (error) return reply({ error: "새 비밀번호 저장에 실패했습니다. 다시 시도해 주세요." }, 500);
+      return reply({ success: true, message: "비밀번호가 변경되었습니다. 다시 로그인해 주세요." });
+    }
+
 
     if (action === "signup") {
       const tier = String(body?.tier ?? "");
