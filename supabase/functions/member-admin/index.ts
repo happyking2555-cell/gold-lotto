@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
           created_at: authUser.created_at ?? null,
           payment_completed: !!authUser?.user_metadata?.payment_completed,
           depositor_name: authUser?.user_metadata?.depositor_name ?? "",
+          renewal_requested: !!authUser?.user_metadata?.renewal_requested,
           member_plan_status: authUser?.app_metadata?.member_plan_status ?? "pending",
           change_used: !!authUser?.app_metadata?.member_plan_change_used,
           password_reset_requested_at: authUser?.app_metadata?.password_reset_requested_at ?? null,
@@ -242,6 +243,8 @@ Deno.serve(async (req) => {
           requested_tier: tier,
           requested_period: period,
           payment_completed: false,
+          renewal_requested: false,
+          renewal_requested_at: null,
         },
       });
       if (metadataError) return reply({ error: "이용권은 저장됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
