@@ -276,7 +276,7 @@ async function copyPaymentAccount(){
    const temp=document.createElement('textarea');temp.value=account;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();
    const copied=document.execCommand('copy');temp.remove();if(!copied)throw new Error('copy failed');
   }
-  if(status)status.textContent='복사 완료';
+
  }catch(error){if(status)status.textContent='복사할 수 없습니다. 계좌번호를 길게 눌러 복사해 주세요.';}
 }
 function preparePaymentPanel(user){
