@@ -142,11 +142,11 @@ function adminMemberMarkup(m,index){
  const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='suspended'?'suspended':'pending';
  const phone=String(m.phone||'').replace(/[^0-9+]/g,'');
  const depositor=escapeAdminText(m.depositor_name||'-');
- const statusCell=status==='approved'?'<span class="admin-status-done">승인 완료</span>':(m.requested_period&&m.requested_tier?'<button type="button" class="admin-status-btn" onclick="approveAdminMember(\''+phone+'\',\''+m.requested_tier+'\',\''+m.requested_period+'\')">승인 대기</button>':'<span class="admin-status-btn">승인 대기</span>');
+ const statusCell=status==='approved'?'<span class="admin-status-done">승인 완료</span>':status==='suspended'?'<span class="admin-status-btn">이용 정지</span>':(m.requested_period&&m.requested_tier?'<button type="button" class="admin-status-btn" onclick="approveAdminMember(\''+phone+'\',\''+m.requested_tier+'\',\''+m.requested_period+'\')">승인 대기</button>':'<span class="admin-status-btn">승인 대기</span>');
  const resetButton=m.password_reset_requested_at?'<button type="button" class="btn goldbtn" onclick="issueAdminTempPassword(\''+phone+'\')">임시 비밀번호 발급</button>':'';
  const suspendButton='<button type="button" class="btn light" onclick="setAdminMemberAccess(\''+phone+'\',\''+(status==='suspended'?'restore':'suspend')+'\')">'+(status==='suspended'?'이용 재개':'이용 정지')+'</button>';
  const more='<details><summary>관리</summary><div class="admin-more">'+resetButton+'<button type="button" class="btn light" onclick="prepareAdminMember(\''+phone+'\',\''+(tier||'beginner')+'\')">회원권 선택</button>'+suspendButton+'<button type="button" class="btn danger" onclick="deleteAdminMember(\''+phone+'\')">삭제</button></div></details>';
- return '<tr><td class="admin-status-cell"><div class="admin-seq">#'+(index+1)+'</div>'+statusCell+'</td><td><b>'+escapeAdminText(phone)+'</b></td><td>'+tierName+'</td><td>'+money+'</td><td>'+depositor+'</td><td>'+start+'</td><td>'+expiry+'</td><td><div class="admin-row-actions"><button type="button" class="btn goldbtn" onclick="prepareAdminMember(\''+phone+'\',\''+(tier||'beginner')+'\')">연장</button>'+more+'</div></td></tr>';
+ return '<tr><td class="admin-status-cell"><div class="admin-seq">#'+(index+1)+'</div>'+statusCell+'</td><td><b>'+escapeAdminText(phone)+'</b></td><td>'+tierName+'</td><td>'+money+'</td><td>'+depositor+'</td><td>'+start+'</td><td>'+expiry+'</td><td><div class="admin-row-actions"><button type="button" class="btn goldbtn" onclick="approveAdminMember(\''+phone+'\',\''+(tier||'beginner')+'\',\''+period+'\')">연장</button>'+more+'</div></td></tr>';
 }
 async function approveAdminMember(phone,tier,period){
  if(!adminAuthenticated)return;
@@ -215,7 +215,7 @@ async function refreshAdminMembers(){
   const members=data.members;
   const count=document.getElementById('adminMemberCount');
   const total=document.getElementById('adminPaymentTotal');
-  const approved=members.filter(m=>m.member_plan_status==='approved');
+  const approved=members.filter(m=>m.member_plan_status==='approved'||m.member_plan_status==='suspended');
   const amountMap={beginner_month:5000,middle_year:100000,advanced_year:500000};
   const paidTotal=approved.reduce((sum,m)=>{
    const p=m.requested_period||({beginner:'beginner_month',middle:'middle_year',advanced:'advanced_year'}[m.requested_tier||m.subscription?.tier]||'');
