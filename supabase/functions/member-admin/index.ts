@@ -195,7 +195,16 @@ Deno.serve(async (req) => {
         return reply({ error: "최근 이용권 승인 이후 새 이체 완료 신청이 없습니다. 회원의 새 입금 접수를 확인해 주세요." }, 409);
       }
 
-      const oldExpiry = existing?.expires_at ? new Date(existing.expires_at) : now;
+      const storedExpiry = existing?.expires_at ? new Date(existing.expires_at) : now;
+      const storedExpiryKst = new Date(storedExpiry.getTime() + 9 * 60 * 60 * 1000);
+      const oldExpiry = existing?.expires_at
+        ? new Date(Date.UTC(
+            storedExpiryKst.getUTCFullYear(),
+            storedExpiryKst.getUTCMonth(),
+            storedExpiryKst.getUTCDate(),
+            23, 59, 59, 999
+          ) - 9 * 60 * 60 * 1000)
+        : now;
       const extendingActivePeriod = !!existing?.expires_at && oldExpiry > now;
       const startsAt = extendingActivePeriod && existing?.starts_at ? new Date(existing.starts_at) : now;
       const months = durations[period];
