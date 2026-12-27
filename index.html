@@ -150,7 +150,7 @@ function adminMemberMarkup(m,index){
 }
 async function approveAdminMember(phone,tier,period){
  if(!adminAuthenticated)return;
- if(!window.confirm('입금 확인 후 '+({beginner:'초급',middle:'중급',advanced:'고급'}[tier]||tier)+' 이용권을 승인하시겠습니까?'))return;
+ if(!window.confirm(({beginner:'초급',middle:'중급',advanced:'고급'}[tier]||tier)+' 이용권을 승인하거나 기존 이용기간에 이어 연장하시겠습니까?'))return;
  const box=document.getElementById('adminStatus');
  if(box)box.textContent='입금 확인 및 회원권 승인 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period});
