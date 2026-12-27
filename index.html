@@ -379,7 +379,7 @@ async function refreshMembershipAccess(user){
   updateMemberPeriodInfo();
   const notice='회원권 승인 완료 · '+({beginner:'초급',middle:'중급',advanced:'고급'}[currentSubscription.tier]||'회원')+' 이용이 가능합니다.';
   authMessage(notice,'login');authMessage(notice,'signup');setMemberTabAccess();openPanel(target);
- }else if(data&&new Date(data.expires_at)<=now){
+ }else if(data&&getMembershipExpiryTime(data.expires_at)<=now){
   preparePaymentPanel(user);document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
   updateMemberPeriodInfo('expired');setMemberTabAccess();
   authMessage('이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 이용할 수 있습니다.','login');
