@@ -153,7 +153,7 @@ function adminMemberMarkup(m,index){
   const renewalRequested=!!m.renewal_requested;
   const extensionCell=renewalRequested
    ?(m.payment_completed&&period&&tier
-     ?'<button type="button" class="admin-renewal-requested" onclick="approveAdminMember(\\''+phone+'\\',\\''+tier+'\\',\\''+period+'\\')">연장 승인</button>'
+     ?'<button type="button" class="admin-renewal-requested" data-phone="'+phone+'" data-tier="'+tier+'" data-period="'+period+'" onclick="approveAdminMember(this.dataset.phone,this.dataset.tier,this.dataset.period)">연장 승인</button>'
      :'<span class="admin-renewal-requested">연장 신청</span>')
    :'<span class="sub">-</span>';
   return '<tr><td class="admin-seq-cell">'+(adminMemberTotal-index)+'</td><td class="admin-status-cell">'+statusCell+'</td><td>'+extensionCell+'</td><td><b>'+escapeAdminText(phone)+'</b></td><td>'+tierName+'</td><td>'+money+'</td><td>'+depositor+'</td><td>'+start+'</td><td>'+expiry+'</td><td><div class="admin-row-actions">'+deleteButton+more+'</div></td></tr>';
@@ -272,6 +272,11 @@ function updateMemberPeriodInfo(state){
  const sub=memberPeriodRecord,tierName=({beginner:'초급',middle:'중급',advanced:'고급'}[sub.tier]||'회원');
  const start=formatMemberDate(sub.starts_at),expiry=formatMemberDate(sub.expires_at);
  const remaining=Math.ceil((getMembershipExpiryTime(sub.expires_at)-Date.now())/86400000);
+ const renewalRequested=!!currentMember?.user_metadata?.renewal_requested;
+ if(renewButton){
+  renewButton.textContent=renewalRequested?'연장 신청됨':'연장';
+  renewButton.classList.toggle('member-renewal-active',renewalRequested);
+ }
  if(remaining<=0){
   textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+' · 이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 다시 이용할 수 있습니다.';
   if(renewButton)renewButton.classList.remove('hidden');
@@ -514,10 +519,11 @@ $('savePaymentInfo')?.addEventListener('click',async()=>{
  status.textContent='이체 완료 접수 · 운영자가 입금 내역을 확인한 후 회원권을 승인합니다.';
 });
 async function requestMemberRenewal(){
- if(!supabaseClient||!currentMember||!currentSubscription)return;
+ const subscription=currentSubscription||memberPeriodRecord;
+ if(!supabaseClient||!currentMember||!subscription)return;
  const button=$('openRenewalPayment');
  if(button)button.disabled=true;
- const tier=currentSubscription.tier;
+ const tier=subscription.tier;
  const period=tier==='beginner'?'beginner_month':tier+'_year';
  const {data,error}=await supabaseClient.auth.updateUser({data:{
   renewal_requested:true,
