@@ -190,6 +190,21 @@ async function checkAdminAccess(){
 async function refreshMembershipAccess(user){
  membershipAccessReady=false;currentSubscription=null;membershipAccessError=false;
  setMemberTabAccess();
+ // Always read the latest user record from Supabase; the browser session can
+ // contain stale app_metadata after an operator approves or suspends a member.
+ const requestedUserId=user?.id;
+ const {data:latestAuth,error:latestAuthError}=await supabaseClient.auth.getUser();
+ if(currentMember?.id!==requestedUserId)return;
+ if(latestAuthError||!latestAuth?.user){
+  membershipAccessReady=true;membershipAccessError=true;currentSubscription=null;
+  setMemberTabAccess();
+  authMessage('회원 권한을 서버에서 확인하지 못했습니다. 다시 로그인해 주세요.','login');
+  openPanel('login');
+  return;
+ }
+ user=latestAuth.user;
+ currentMember=user;
+ checkAdminAccess();
  if(user.app_metadata?.role==='admin'){
   currentSubscription={tier:'advanced',starts_at:'2000-01-01T00:00:00.000Z',expires_at:'2999-12-31T23:59:59.999Z'};
   membershipAccessReady=true;setAdminVisible(true);setMemberTabAccess();
