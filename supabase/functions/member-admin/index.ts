@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
       const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (target.app_metadata?.role === "admin") return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
 
       const { error: subscriptionDeleteError } = await admin
         .from("member_subscriptions").delete().eq("user_id", target.id);
