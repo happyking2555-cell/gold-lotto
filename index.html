@@ -365,7 +365,7 @@ $('authSignup').onclick=()=>{authMessage('회원가입 버튼을 눌렀습니다
 $('passwordResetRequest')?.addEventListener('click',async()=>{
  const parts=[$('loginPhone1')?.value||'',$('loginPhone2')?.value||''],status=$('passwordResetStatus'),button=$('passwordResetRequest');
  const showMessage=(message)=>{if(status){status.textContent=message;status.style.display='block';status.style.visibility='visible';status.style.minHeight='24px';}};
- if(parts.some(v=>!/^\\d{4}$/.test(v))){showMessage('로그인 화면에 휴대폰 번호 뒤 8자리를 먼저 입력해 주세요.');return;}
+ if(parts.some(v=>!/^\d{4}$/.test(v))){showMessage('로그인 화면에 휴대폰 번호 뒤 8자리를 먼저 입력해 주세요.');return;}
  if(!supabaseClient){showMessage('Supabase 연결을 확인해 주세요.');return;}
  button.disabled=true;showMessage('비밀번호 분실 신청 중...');
  try{
