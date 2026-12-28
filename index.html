@@ -51,23 +51,23 @@
 <div class="card"><h2>고급 회원 전용 기능</h2><p class="sub">초급·중급의 모든 기능에 더해 추천 분석, 나만의 번호, 조합 이력, 회차 비교와 고급 필터를 이용합니다.</p></div>
 <div class="card">
 <h2>최근 10주 번대 출현</h2>
-<p class="sub" style="margin:4px 0 10px">최근 10주 · 회차별 실제 당첨번호 6개 · 보너스 제외</p>
+<p class="sub" style="margin:4px 0 10px">최근 10주 · 보너스 번호는 b 표시</p>
 <div style="overflow-x:auto">
 <table style="width:100%;min-width:560px;border-collapse:collapse;text-align:center;font-size:12px">
 <thead><tr>
 <th style="padding:7px 4px">회차</th><th style="padding:7px 4px">단번대 1~9</th><th style="padding:7px 4px">10번대 10~19</th><th style="padding:7px 4px">20번대 20~29</th><th style="padding:7px 4px">30번대 30~39</th><th style="padding:7px 4px">40번대 40~45</th>
 </tr></thead>
 <tbody>
-<tr><th>1256회</th><td>9</td><td>10, 15</td><td>21, 23</td><td>·</td><td>40</td></tr>
-<tr><th>1255회</th><td>4</td><td>14, 16</td><td>23</td><td>31</td><td>45</td></tr>
-<tr><th>1253회</th><td>6</td><td>12, 16</td><td>20</td><td>32</td><td>41</td></tr>
-<tr><th>1252회</th><td>9</td><td>19</td><td>23, 28</td><td>33</td><td>44</td></tr>
-<tr><th>1251회</th><td>·</td><td>14, 18, 19</td><td>29</td><td>·</td><td>40, 45</td></tr>
-<tr><th>1250회</th><td>1, 5</td><td>18</td><td>23, 27, 28</td><td>·</td><td>·</td></tr>
-<tr><th>1249회</th><td>2</td><td>11, 16</td><td>25</td><td>34, 35</td><td>·</td></tr>
-<tr><th>1248회</th><td>·</td><td>16, 18</td><td>27</td><td>36, 38</td><td>42</td></tr>
-<tr><th>1247회</th><td>8</td><td>14</td><td>21, 22</td><td>·</td><td>42, 45</td></tr>
-<tr><th>1246회</th><td>·</td><td>16</td><td>22, 23, 24, 27, 28</td><td>·</td><td>·</td></tr>
+<tr><th>1256회</th><td>9</td><td>10, 15</td><td>21, 23, 28b</td><td>·</td><td>40</td></tr>
+<tr><th>1255회</th><td>4</td><td>14, 16</td><td>23, 27b</td><td>31</td><td>45</td></tr>
+<tr><th>1253회</th><td>6</td><td>12, 16, 18b</td><td>20</td><td>32</td><td>41</td></tr>
+<tr><th>1252회</th><td>9</td><td>19</td><td>23, 28</td><td>33</td><td>43b, 44</td></tr>
+<tr><th>1251회</th><td>1b</td><td>14, 18, 19</td><td>29</td><td>·</td><td>40, 45</td></tr>
+<tr><th>1250회</th><td>1, 5, 8b</td><td>18</td><td>23, 27, 28</td><td>·</td><td>·</td></tr>
+<tr><th>1249회</th><td>2</td><td>11, 14b, 16</td><td>25</td><td>34, 35</td><td>·</td></tr>
+<tr><th>1248회</th><td>·</td><td>16, 18</td><td>22b, 27</td><td>36, 38</td><td>42</td></tr>
+<tr><th>1247회</th><td>8</td><td>14</td><td>21, 22, 24b</td><td>·</td><td>42, 45</td></tr>
+<tr><th>1246회</th><td>6b</td><td>16</td><td>22, 23, 24, 27, 28</td><td>·</td><td>·</td></tr>
 </tbody></table></div></div>
 <div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><h2 style="margin:0">번대 분석</h2><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="bandBonusMode" aria-label="보너스 포함 여부" style="width:auto;min-width:108px"><option value="exclude" selected>보너스 제외</option><option value="include">보너스 포함</option></select><select id="bandWindow" style="width:auto;min-width:95px"><option value="10" selected>최근 10회</option><option value="15">최근 15회</option><option value="20">최근 20회</option><option value="25">최근 25회</option><option value="30">최근 30회</option></select></div></div><div id="bandStats" class="sub" style="margin-top:12px"></div></div>
 <div class="card"><h2>번호대 코드조합 <span class="sub" style="font-size:13px;font-weight:500">(예: 03120)</span></h2><div class="field"><input id="basicDistCode" inputmode="numeric" maxlength="5" placeholder="비워두면 자동"></div><div class="row" style="margin-top:12px"><button class="btn goldbtn" id="basicGenerate">조합 생성</button></div><div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h2 style="margin:0">생성결과</h2><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn light" id="basicSaveAll" style="white-space:nowrap;padding:8px 10px">전체저장</button><button class="btn danger" id="basicClearGenerated" style="white-space:nowrap;padding:8px 10px">전체삭제</button></div></div><div id="basicGenerated" class="sub">분포코드를 입력하고 조합 생성을 누르세요.</div></div></div>
