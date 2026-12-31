@@ -28,6 +28,12 @@
 .loading-status .loading-dots i:nth-child(3){animation-delay:.3s}
 @media(prefers-reduced-motion:reduce){.loading-status .loading-dots i{animation:none}}
 
+
+@media(max-width:560px){
+#yearBandStats>div{width:100%;max-width:100%;overflow:hidden}
+#yearBandStats table{width:100%!important;min-width:0!important;table-layout:fixed}
+#yearBandStats th,#yearBandStats td{min-width:0!important;white-space:normal;overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body>
