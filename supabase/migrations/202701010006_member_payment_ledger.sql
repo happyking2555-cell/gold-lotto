@@ -13,7 +13,7 @@ alter table public.member_subscriptions
 
 create table if not exists public.member_payment_requests (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
   requested_tier text not null check (requested_tier in ('east','west','south','north')),
   requested_period text not null check (requested_period in ('east_month','west_month','south_month','north_month')),
   declared_amount bigint not null check (declared_amount > 0),
@@ -150,7 +150,7 @@ begin
     v_target_month := date_trunc('month', v_kst) + make_interval(months => v_months);
     v_day := least(
       extract(day from v_kst)::integer,
-      extract(day from (v_target_month + interval '1 month - 1 day'))::integer
+      extract(day from (v_target_month + interval '1 month' - interval '1 day'))::integer
     );
     v_expiry := (v_target_month + make_interval(days => v_day - 1)) - interval '9 hours';
 
