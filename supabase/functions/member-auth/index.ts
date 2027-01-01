@@ -164,6 +164,13 @@ Deno.serve(async (req) => {
       if (!validPlans[period] || validPlans[period] !== tier) {
         return reply({ error: "선택한 회원권과 이용기간을 확인해 주세요." }, 400);
       }
+      // Consent is checked again on the server so direct Edge Function calls
+      // cannot bypass the required signup acknowledgements.
+      const consent = body?.consent;
+      if (consent?.terms !== true || consent?.privacy !== true || consent?.membership !== true) {
+        return reply({ error: "이용약관, 개인정보 수집·이용, 회원권 안내에 모두 동의해 주세요." }, 400);
+      }
+      const consentedAt = new Date().toISOString();
 
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         phone,
@@ -173,6 +180,13 @@ Deno.serve(async (req) => {
         user_metadata: {
           requested_tier: tier,
           requested_period: period,
+          signup_consent: {
+            terms: true,
+            privacy: true,
+            membership: true,
+            consented_at: consentedAt,
+            document_version: "2027-01-01",
+          },
         },
       });
 
