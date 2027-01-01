@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
         memberDistrict = String(sub.tier);
       }
       let query = admin.from("central_generated_batches")
-        .select("id,user_id,district,games,game_count,created_at")
+        .select("id,user_id,district,method_key,method_label,games,game_count,created_at")
         .order("created_at", { ascending: false }).limit(500);
       if (!isAdmin) query = query.eq("user_id", user.id).eq("district", memberDistrict);
       const { data, error } = await query;
@@ -90,10 +90,17 @@ Deno.serve(async (req) => {
         return reply({ error: "이용기간이 만료되어 중앙 저장을 사용할 수 없습니다." }, 403);
       }
       const requestId = String(body?.request_id ?? "");
+      const methodKey = String(body?.method_key ?? "");
       const games = body?.games;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return reply({ error: "저장 요청 식별자가 올바르지 않습니다." }, 400);
       }
+      if (!/^[a-z][a-z0-9_]{2,63}$/.test(methodKey)) {
+        return reply({ error: "생성 방법 정보를 확인해 주세요." }, 400);
+      }
+      const { data: method, error: methodError } = await admin.from("central_generation_methods")
+        .select("method_key,method_label").eq("method_key", methodKey).eq("district", tier).eq("active", true).maybeSingle();
+      if (methodError || !method) return reply({ error: "해당 구역에서 사용할 수 없는 생성 방법입니다." }, 403);
       if (!Array.isArray(games) || games.length < 1 || games.length > 100) {
         return reply({ error: "한 번에 1~100게임만 저장할 수 있습니다." }, 400);
       }
@@ -104,8 +111,8 @@ Deno.serve(async (req) => {
           return reply({ error: "각 조합은 중복 없는 1~45 숫자 6개여야 합니다." }, 400);
         }
       }
-      const { data, error } = await admin.rpc("save_central_generated_batch", {
-        p_user_id: user.id, p_request_id: requestId, p_district: tier, p_games: games,
+      const { data, error } = await admin.rpc("save_central_generated_batch_v2", {
+        p_user_id: user.id, p_request_id: requestId, p_district: tier, p_method_key: methodKey, p_games: games,
       });
       if (error) {
         console.error("central-storage save:", error);
