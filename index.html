@@ -804,7 +804,6 @@ function openPanel(name){
 }
 document.querySelectorAll('.tab,.auth-top-btn').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.tab)));
 const palace=n=>(n-1)%9+1;
-const ranges=[[1,9],[10,19],[20,29],[30,39],[40,45]];
 const color=n=>n<=10?'b1':n<=20?'b2':n<=30?'b3':n<=40?'b4':'b5';
 let data=load(), fixed=[], excluded=[], generated=[];
 data.myNumbers=validMyNumberSets(data.myNumbers);
@@ -833,11 +832,14 @@ function renderDrawManage(){$('drawManage').innerHTML=sortedDraws().map(d=>`<div
 function deleteDraw(r){if(confirm(r+'회 데이터를 삭제할까요?')){data.draws=data.draws.filter(d=>d.round!==r);persist()}}
 function pickUI(){$('fixedCount').textContent=fixed.length;$('excludeCount').textContent=excluded.length;$('fixedPick').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>`<button class="pick ${fixed.includes(n)?'fixedpick':''}" ${excluded.includes(n)?'disabled title="제외수로 선택된 번호"':''} onclick="togglePick('fixed',${n})">${n}</button>`).join('');$('excludePick').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>`<button class="pick ${excluded.includes(n)?'off':''}" ${fixed.includes(n)?'disabled title="고정수로 선택된 번호"':''} onclick="togglePick('excluded',${n})">${n}</button>`).join('')}
 function togglePick(k,n){if(k==='fixed'){if(fixed.includes(n))fixed=fixed.filter(x=>x!==n);else{fixed.push(n);excluded=excluded.filter(x=>x!==n)}}else if(k==='excluded'){if(excluded.includes(n))excluded=excluded.filter(x=>x!==n);else{excluded.push(n);fixed=fixed.filter(x=>x!==n)}}pickUI()}
-function hasThree(nums){return nums.some((n,i)=>i<4&&nums[i+1]===n+1&&nums[i+2]===n+2)}
 async function requestServerGeneration(methodKey,options,draws=[],action='generate'){
  if(!supabaseClient){alert('서버 생성 기능에 연결되지 않았습니다.');return null;}
  const {data,error}=await supabaseClient.functions.invoke('lotto-generate',{body:{method_key:methodKey,options,draws,action}});
- if(error||!data?.success){alert(data?.error||error?.message||'번호 조합 생성에 실패했습니다.');return null;}
+ if(error||!data?.success){
+  let message=data?.error||error?.message||'번호 조합 생성에 실패했습니다.';
+  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();message=payload?.error||payload?.message||message;}}catch(e){}
+  alert(message);return null;
+ }
  return data;
 }
 function recentGenerationDraws(limit=30){return sortedDraws().slice(0,limit).map(d=>({round:Number(d.round),nums:[...d.nums]}))}
