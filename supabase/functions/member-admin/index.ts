@@ -98,7 +98,10 @@ Deno.serve(async (req) => {
     const presentedSessionId = tokenSessionId(accessToken);
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(authData.user.id);
     const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
-    if (latestAuthError || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+    if (latestAuthError || !latestAuth?.user || latestAuth.user.app_metadata?.role !== "admin") {
+      return reply({ error: "현재 관리자 권한이 없습니다." }, 403);
+    }
+    if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
       return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
 
