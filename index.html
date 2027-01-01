@@ -187,11 +187,12 @@ function initMemberAuth(){
 }
 async function callCentralStorage(body){if(!supabaseClient)return {data:null,error:{message:'로그인 상태를 확인해 주세요.'}};return await supabaseClient.functions.invoke('central-storage',{body});}
 function centralEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function centralPendingKey(){return 'goldLottoCentralPending:'+currentMember.id;}
 async function submitCentralPending(pending,showAlert=true){
  if(pending.user_id!==currentMember?.id)return {ok:false,message:'저장 요청을 만든 회원 계정으로 다시 로그인해 주세요.'};
  const {data,error}=await callCentralStorage({action:'save',request_id:pending.request_id,games:pending.games});
  if(error||!data?.success)return {ok:false,message:data?.error||error?.message||'다시 시도해 주세요.'};
- try{const stored=JSON.parse(localStorage.getItem('goldLottoCentralPending')||'null');if(stored?.request_id===pending.request_id)localStorage.removeItem('goldLottoCentralPending');}catch(e){}
+ try{const stored=JSON.parse(localStorage.getItem(centralPendingKey())||'null');if(stored?.request_id===pending.request_id)localStorage.removeItem(centralPendingKey());}catch(e){}
  await loadCentralBatches();
  if(showAlert)alert(pending.label+' · 중앙 저장 '+Number(data.saved_games??pending.games.length)+'게임 완료\n전체 '+Number(data.member_total_games??0)+'/100게임');
  return {ok:true,data};
@@ -214,7 +215,7 @@ async function saveCentralGames(games,sourceLabel){
   }
  }
  const next={request_id:crypto.randomUUID(),user_id:currentMember.id,games:normalized,label:sourceLabel};
- try{localStorage.setItem('goldLottoCentralPending',JSON.stringify(next));}
+ try{localStorage.setItem(centralPendingKey(),JSON.stringify(next));}
  catch(e){alert('중앙 저장 대기 정보를 보관하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');return false;}
  const result=await submitCentralPending(next,false);
  if(!result.ok){alert('중앙 저장이 아직 완료되지 않았습니다. 저장 요청은 이 브라우저에 보관했습니다. 다시 시도해 주세요.\n'+result.message);return false;}
