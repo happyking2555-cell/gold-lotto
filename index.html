@@ -479,6 +479,7 @@ function preparePaymentPanel(user){
  const aliases={beginner:'east',middle:'west',advanced:'south'};
  const selected=aliases[meta.requested_tier]||meta.requested_tier||currentSubscription?.tier||memberPeriodRecord?.tier||'east';
  if(tierInput&&['east','west','south','north'].includes(selected))tierInput.value=selected;
+ if(tierInput)tierInput.disabled=!memberPeriodRecord;
  if(input)input.value=meta.payment_completed?(meta.depositor_name||''):'';
  const fees={east:5000,west:10000,south:50000,north:100000};
  if(amountInput)amountInput.value=String(fees[tierInput?.value||selected]||5000);
@@ -730,7 +731,7 @@ async function requestMemberRenewal(){
  if(!['east','west','south','north'].includes(tier)){alert('회원 구역을 확인할 수 없어 연장 신청을 중단했습니다. 관리자에게 문의해 주세요.');return}
  preparePaymentPanel(currentMember);
  const tierInput=$('paymentRequestedTier');
- if(tierInput)tierInput.value=tier;
+ if(tierInput){tierInput.disabled=false;tierInput.value=tier;}
  const fees={east:5000,west:10000,south:50000,north:100000};
  if($('paymentDeclaredAmount'))$('paymentDeclaredAmount').value=String(fees[tier]);
  if(button){button.textContent='연장 신청';button.classList.remove('member-renewal-active');button.disabled=false;}
