@@ -192,19 +192,21 @@ function setMemberTabAccess(){
  document.body.classList.add('membership-ready');
  const isAdmin=currentMember?.app_metadata?.role==='admin';
  document.body.classList.toggle('admin-session',isAdmin);
- const tier=currentSubscription?.tier||'';
- const level={beginner:1,middle:2,advanced:3,east:1,west:2,south:3,north:4};
- const allowed=isAdmin?4:(membershipAccessReady&&!membershipAccessError&&currentSubscription?(level[tier]||0):0);
- const tabs={home:1,middle:2,advanced:3,special:4};
- Object.entries(tabs).forEach(([name,rank])=>{
+ const district=membershipDistrict();
+ const allowedTab=({east:'home',west:'middle',south:'advanced',north:'special'})[district]||'';
+ ['home','middle','advanced','special'].forEach(name=>{
   const tab=document.querySelector('.tab[data-tab="'+name+'"]');
-  if(tab){tab.classList.toggle('hidden',rank>allowed);tab.style.display=rank<=allowed?'':'none';}
+  const visible=isAdmin||name===allowedTab;
+  if(tab){tab.classList.toggle('hidden',!visible);tab.style.display=visible?'':'none';}
  });
  const me=document.querySelector('.tab[data-tab="me"]');
  if(me){me.classList.toggle('hidden',!isAdmin);me.style.display=isAdmin?'':'none';}
- if(allowed===0){
+ if(!isAdmin&&allowedTab){
   const active=document.querySelector('.tab.active');
-  if(active&&['home','middle','advanced','special','me'].includes(active.dataset.tab))openPanel(currentMember?'login':'home');
+  if(active&&['home','middle','advanced','special'].includes(active.dataset.tab)&&active.dataset.tab!==allowedTab)openPanel(allowedTab);
+ }else if(!isAdmin&&!allowedTab){
+  const active=document.querySelector('.tab.active');
+  if(active&&['home','middle','advanced','special'].includes(active.dataset.tab))openPanel(currentMember?'login':'home');
  }
 }
 function setAdminVisible(visible){
@@ -773,11 +775,11 @@ function saveRecommendations(){if(!recommendationSets.length)return alert('먼�
 function searchSavedHistory(){if(!requireAdvancedAccess())return;const n=Number($('historyNumber').value);if(!n){$('historyResults').textContent='번호를 선택해 주세요.';return}const counts=Array(46).fill(0);sortedDraws().forEach(draw=>{if(draw.nums.includes(n))draw.nums.forEach(num=>{if(num!==n&&Number.isInteger(num)&&num>=1&&num<=45)counts[num]++})});const nums=Array.from({length:45},(_,i)=>i+1).filter(num=>num!==n);const together=nums.slice().sort((a,b)=>counts[b]-counts[a]||a-b).slice(0,15);const apart=nums.slice().sort((a,b)=>counts[a]-counts[b]||a-b).slice(0,15);const gridStyle='margin-top:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px';$('historyResults').innerHTML='<div class="resultset"><div style="display:flex;align-items:center;gap:8px"><b>동반수 15개</b><span class="sub">잘 나오는 숫자부터</span></div><div class="balls" style="'+gridStyle+'">'+balls(together)+'</div></div><div class="resultset" style="margin-top:12px"><div style="display:flex;align-items:center;gap:8px"><b>미동반수 15개</b><span class="sub">안 나오는 숫자부터</span></div><div class="balls" style="'+gridStyle+'">'+balls(apart)+'</div></div>'}
 function searchSameMonthDay(){const month=$('sameDateMonth').value,day=$('sameDateDay').value,out=$('sameDateResults');if(!month||!day){out.textContent='월과 일을 선택해 주세요.';return}const key=month+day;const matches=sortedDraws().filter(d=>{const digits=String(d.date||'').replace(/\D/g,'');return digits.length>=8&&digits.slice(4,8)===key});if(!matches.length){out.textContent='해당 월·일에 추첨한 과거 회차가 없습니다. 당첨번호 데이터가 최신인지 확인해 주세요.';return}out.innerHTML=matches.map(d=>{const digits=String(d.date||'').replace(/\D/g,'');const date=digits.length>=8?digits.slice(0,4)+'년 '+Number(digits.slice(4,6))+'월 '+Number(digits.slice(6,8))+'일':d.date;return '<div class="resultset" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+d.round+'회</b><span class="sub">'+date+'</span></div><div class="balls" style="margin-top:8px;display:flex;align-items:center;flex-wrap:nowrap;gap:5px;white-space:nowrap">'+balls(d.nums)+'<span style="font-weight:900;color:#111">+</span>'+balls([d.bonus])+'</div></div>'}).join('')}
 function compareSelectedRounds(){if(!requireAdvancedAccess())return;const a=sortedDraws().find(d=>d.round===Number($('compareRoundA').value)),b=sortedDraws().find(d=>d.round===Number($('compareRoundB').value));if(!a||!b){$('compareResult').textContent='비교할 회차 데이터가 부족합니다.';return}const stats=d=>({sum:d.nums.reduce((x,y)=>x+y,0),odd:d.nums.filter(n=>n%2).length,pal:Array(9).fill(0).map((_,i)=>d.nums.filter(n=>palace(n)===i+1).length)});const x=stats(a),y=stats(b);$('compareResult').innerHTML='<div class="two"><div class="stat"><b>'+a.round+'회</b><span>'+a.nums.join(', ')+'</span></div><div class="stat"><b>'+b.round+'회</b><span>'+b.nums.join(', ')+'</span></div><div class="stat"><b>'+x.sum+' / '+y.sum+'</b><span>번호 합계</span></div><div class="stat"><b>'+x.odd+' / '+y.odd+'</b><span>홀수 개수</span></div></div><p class="sub" style="margin-top:10px">9궁 분포 (첫 번째 / 두 번째): '+x.pal.map((v,i)=>(i+1)+'궁 '+v+'/'+y.pal[i]).join(' · ')+'</p>'}
-function membershipDistrictRank(){if(!currentMember||!membershipAccessReady||membershipAccessError||!currentSubscription)return 0;const ranks={beginner:1,middle:2,advanced:3,east:1,west:2,south:3,north:4};return ranks[currentSubscription.tier]||0;}
-function hasDistrictAccess(rank){return currentMember?.app_metadata?.role==='admin'||membershipDistrictRank()>=rank;}
-function hasAdvancedAccess(){return hasDistrictAccess(3);}
-function requireAdvancedAccess(){if(hasAdvancedAccess())return true;alert('고급 분석은 남구 또는 북구 회원권 승인 후 이용할 수 있습니다.');return false;}
-function requireNorthAccess(){if(hasDistrictAccess(4))return true;alert('북구 전용 기능입니다.');return false;}
+function membershipDistrict(){if(!currentMember||!membershipAccessReady||membershipAccessError||!currentSubscription)return '';const aliases={beginner:'east',middle:'west',advanced:'south'};const tier=currentSubscription.tier||'';return aliases[tier]||(['east','west','south','north'].includes(tier)?tier:'');}
+function hasDistrictAccess(district){return currentMember?.app_metadata?.role==='admin'||(!!district&&membershipDistrict()===district);}
+function hasAdvancedAccess(){return currentMember?.app_metadata?.role==='admin'||membershipDistrict()==='south';}
+function requireAdvancedAccess(){if(hasAdvancedAccess())return true;alert('남구 회원권 승인 후 이용할 수 있습니다.');return false;}
+function requireNorthAccess(){if(currentMember?.app_metadata?.role==='admin'||membershipDistrict()==='north')return true;alert('북구 전용 기능입니다.');return false;}
 function generateAdvanced(){if(!requireAdvancedAccess())return;const min=Number($('advSumMin').value),max=Number($('advSumMax').value),odd=$('advOddCount').value,qty=Number($('advSetCount').value),start=$('advStartNumber').value===''?null:Number($('advStartNumber').value);if(!Number.isFinite(min)||!Number.isFinite(max)||min>max||min<21||max>255)return alert('합계 범위를 확인하세요.');advancedGenerated=[];for(let i=0;i<qty;i++){let found=null;for(let k=0;k<4000;k++){const pool=Array.from({length:45},(_,j)=>j+1).filter(n=>start===null||n>start);const ns=shuffle(pool).slice(0,start===null?6:5);if(start!==null)ns.unshift(start);ns.sort((a,b)=>a-b);const sum=ns.reduce((a,b)=>a+b,0),od=ns.filter(n=>n%2).length;if(sum>=min&&sum<=max&&(odd===''||od===Number(odd))){found=ns;break}}if(found)advancedGenerated.push(found)}$('advancedGenerated').innerHTML=advancedGenerated.length?advancedGenerated.map((ns,i)=>'<div class="resultset"><b>'+(i+1)+'번</b><div class="balls" style="margin-top:8px;align-items:center">'+balls(ns)+'<span style="font-size:12px;font-weight:900;color:#182033;white-space:nowrap;margin-left:auto">합계 '+ns.reduce((a,b)=>a+b,0)+'</span></div></div>').join(''):'조건에 맞는 조합을 만들지 못했습니다. 범위를 넓혀주세요.'}
 function saveAdvancedGenerated(){if(!requireAdvancedAccess())return;if(!advancedGenerated.length)return alert('먼저 필터 조합을 생성하세요.');advancedGenerated.forEach(nums=>data.saved.unshift({nums,created:new Date().toISOString(),source:'advanced-filter'}));persist();alert('필터 조합을 저장했습니다.')}
 
