@@ -74,10 +74,10 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(body?.phone);
     const password = String(body?.password ?? "");
 
-    if (!["signup", "login", "reset_request", "change_password", "check_session"].includes(action)) {
+    if (!["signup", "login", "reset_request", "change_password", "check_session", "submit_payment"].includes(action)) {
       return reply({ error: "요청을 확인해 주세요." }, 400);
     }
-    if (!phone && !["change_password", "check_session"].includes(action)) {
+    if (!phone && !["change_password", "check_session", "submit_payment"].includes(action)) {
       return reply({ error: "휴대폰 번호를 확인해 주세요. 010 뒤 8자리를 입력해 주세요." }, 400);
     }
     if (["signup", "login"].includes(action) && password.length < 8) {
@@ -122,7 +122,26 @@ Deno.serve(async (req) => {
       const member = latestData.user;
       if (member.app_metadata?.role !== "admin" && member.app_metadata?.member_plan_status === "approved") {
         const { data: subscription, error: subscriptionError } = await admin.from("member_subscriptions")
-          .select("expires_at").eq("user_id", member.id).maybeSingle();
+          .select("expires_at,next_tier,next_starts_at,next_expires_at").eq("user_id", member.id).maybeSingle();
+        if (!subscriptionError && subscription?.next_tier && subscription?.next_starts_at &&
+            new Date(subscription.next_starts_at).getTime() <= Date.now()) {
+          const { error: promoteError } = await admin.from("member_subscriptions").update({
+            tier: subscription.next_tier,
+            starts_at: subscription.next_starts_at,
+            expires_at: subscription.next_expires_at,
+            next_tier: null,
+            next_starts_at: null,
+            next_expires_at: null,
+            updated_at: new Date().toISOString(),
+          }).eq("user_id", member.id);
+          if (promoteError) console.error("member-auth promote scheduled tier:", member.id, promoteError.message);
+          else {
+            subscription.expires_at = subscription.next_expires_at;
+            subscription.next_tier = null;
+            subscription.next_starts_at = null;
+            subscription.next_expires_at = null;
+          }
+        }
         const expiryMs = subscription?.expires_at ? new Date(subscription.expires_at).getTime() : 0;
         if (!subscriptionError && expiryMs > 0 && expiryMs <= Date.now()) {
           const { error: retainError } = await admin.auth.admin.updateUserById(member.id, {
@@ -132,6 +151,62 @@ Deno.serve(async (req) => {
         }
       }
       return reply({ active: true });
+    }
+
+    if (action === "submit_payment") {
+      const authorization = req.headers.get("Authorization") ?? "";
+      const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!accessToken) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+      const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
+      if (authError || !authData.user) return reply({ error: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요." }, 401);
+      const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(authData.user.id);
+      if (latestError || !latestData.user) return reply({ error: "회원 정보를 확인하지 못했습니다." }, 401);
+      const member = latestData.user;
+      if (member.app_metadata?.role === "admin") return reply({ error: "관리자 계정은 회원권 결제를 신청할 수 없습니다." }, 403);
+      if (member.app_metadata?.member_plan_status === "suspended") return reply({ error: "이용 정지 상태에서는 결제를 신청할 수 없습니다." }, 403);
+      const tokenSessionId = (() => {
+        try {
+          const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+          return String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+        } catch { return ""; }
+      })();
+      const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
+      if (!tokenSessionId || !currentSessionId || tokenSessionId !== currentSessionId) {
+        return reply({ error: "로그인 세션이 변경되었습니다. 다시 로그인해 주세요." }, 409);
+      }
+
+      const tier = String(body?.tier ?? "");
+      const period = String(body?.period ?? "");
+      const declaredAmount = Number(body?.declared_amount);
+      const depositorName = String(body?.depositor_name ?? "").trim();
+      if (!validPlans[period] || validPlans[period] !== tier) {
+        return reply({ error: "신청할 회원권 등급을 다시 확인해 주세요." }, 400);
+      }
+      if (!Number.isSafeInteger(declaredAmount) || declaredAmount < 1 || declaredAmount > 100000000) {
+        return reply({ error: "입금 예정 금액을 원 단위 숫자로 입력해 주세요." }, 400);
+      }
+      if (!depositorName || depositorName.length > 80) {
+        return reply({ error: "실제 입금자명을 입력해 주세요." }, 400);
+      }
+
+      const { data: request, error: requestError } = await admin.from("member_payment_requests")
+        .insert({
+          user_id: member.id,
+          requested_tier: tier,
+          requested_period: period,
+          declared_amount: declaredAmount,
+          depositor_name: depositorName,
+        })
+        .select("id,requested_tier,requested_period,declared_amount,depositor_name,submitted_at,status")
+        .single();
+      if (requestError) {
+        if (requestError.code === "23505") {
+          return reply({ error: "아직 처리되지 않은 입금 신청이 있습니다. 운영자 확인을 기다려 주세요." }, 409);
+        }
+        console.error("member-auth submit payment:", requestError.message);
+        return reply({ error: "입금 신청을 저장하지 못했습니다. 다시 시도해 주세요." }, 500);
+      }
+      return reply({ success: true, payment_request: request });
     }
 
     if (action === "reset_request") {
