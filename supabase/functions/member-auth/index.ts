@@ -27,6 +27,18 @@ const validPlans: Record<string, string> = {
   north_month: "north",
 };
 
+async function listAllAuthUsers(admin: any): Promise<{ users: any[]; error: any }> {
+  const users: any[] = [];
+  for (let page = 1; page <= 1000; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 500 });
+    if (error) return { users: [], error };
+    const batch = data?.users ?? [];
+    users.push(...batch);
+    if (batch.length < 500) return { users, error: null };
+  }
+  return { users: [], error: new Error("회원 목록 페이지 한도를 초과했습니다.") };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -222,9 +234,9 @@ Deno.serve(async (req) => {
 
     if (action === "reset_request") {
       const generic = { success: true, message: "신청이 접수되었습니다. 가입 정보가 확인되면 운영자가 처리합니다." };
-      const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      const { users, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply(generic);
-      const target = (users.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      const target = users.find((u: any) => normalizePhone(u.phone) === phone);
       if (target) {
         const requestedAt = target.app_metadata?.password_reset_requested_at;
         const requestedMs = requestedAt ? new Date(requestedAt).getTime() : 0;
