@@ -601,7 +601,7 @@ async function callMemberAuth(action){
  if(!/^\+82\d{9,10}$/.test(phone)){authMessage('휴대폰 번호를 확인해 주세요. 예: 01012345678',mode);return}
  if(password.length<8){authMessage('비밀번호는 8자 이상 입력해 주세요.',mode);return}
  authMessage(action==='signup'?'회원가입 처리 중...':'로그인 중...',mode);
- const selectedPlan=action==='signup'?document.getElementById('signupPlan').value:'';const [requestedTier,requestedPeriod]=selectedPlan?selectedPlan.split('_').reduce((a,v,i)=>{if(i===0)a[0]=v;else a[1]=(a[1]?a[1]+'_':'')+v;return a},['','']):['',''];const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action,phone,password,tier:requestedTier,period:selectedPlan}});
+ const selectedPlan=action==='signup'?document.getElementById('signupPlan').value:'';const [requestedTier,requestedPeriod]=selectedPlan?selectedPlan.split('_').reduce((a,v,i)=>{if(i===0)a[0]=v;else a[1]=(a[1]?a[1]+'_':'')+v;return a},['','']):['',''];const consent=action==='signup'?{terms:document.getElementById('agreeTerms')?.checked===true,privacy:document.getElementById('agreePrivacy')?.checked===true,membership:document.getElementById('agreePlan')?.checked===true}:undefined;const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action,phone,password,tier:requestedTier,period:selectedPlan,consent}});
  if(error){
   let detail=error.message||'요청 처리에 실패했습니다.';
   try{
