@@ -770,7 +770,6 @@ function openPanel(name){
  const isAdmin=currentMember?.app_metadata?.role==='admin';
  const district=membershipDistrict();
  const allowedTab=({east:'home',west:'middle',south:'advanced',north:'special'})[district]||'';
- const tierDepth=({east:1,west:2,south:3,north:4})[district]||0;
  if(!isAdmin&&['home','middle','advanced','special'].includes(name)&&name!==allowedTab){
   name=allowedTab|| (currentMember?'login':'signup');
  }
@@ -783,13 +782,6 @@ function openPanel(name){
  authMode=name==='login'?'login':'signup';
  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));
- if(!isAdmin&&tierDepth&&['home','middle','advanced','special'].includes(name)){
-  const order=['home','middle','advanced','special'];
-  order.forEach((panel,index)=>{
-   const section=document.getElementById(panel);
-   if(section)section.classList.toggle('active',index<tierDepth);
-  });
- }
  document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));
  if(name==='central')loadCentralBatches();
 }
