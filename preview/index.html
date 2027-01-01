@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.GOLD_LOTTO_PREVIEW=true;</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#151b2d"><meta name="description" content="골드로또 - 9궁, 끝수, 번대 등 통계 기반 로또 분석과 조합 시스템">
+<meta property="og:type" content="website"><meta property="og:title" content="골드로또"><meta property="og:description" content="9궁 · 끝수 · 번대 등 통계로 만든 로또 조합 시스템"><meta name="twitter:card" content="summary">
+<title>골드 로또</title>
+<style>
+.auth-top-actions{display:flex;gap:5px;align-items:center;flex-wrap:nowrap}.auth-top-btn{border:1px solid #f4cf72;background:transparent;color:#f4cf72;border-radius:9px;padding:8px 9px;font-size:11px;font-weight:850;white-space:nowrap}.auth-top-btn.primary{background:#d5a83b;color:#171d2e;border-color:#d5a83b}
+:root{--bg:#f3f5fa;--card:#fff;--ink:#182033;--muted:#68738a;--line:#e4e8f0;--navy:#151b2d;--gold:#d5a83b;--blue:#365fbd;--red:#d94c57;--green:#16865d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}header{background:linear-gradient(135deg,#151b2d,#293b66);color:white;padding:23px 18px 18px}header .top{display:flex;align-items:center;justify-content:space-between;max-width:900px;margin:auto}h1{font-size:25px;margin:0;font-weight:850;letter-spacing:-1px}header p{margin:5px 0 0;color:#d6dcec;font-size:12px}.gold{color:#f4cf72}.brand-gold{color:#f4cf72}.brand-lotto{color:#e05252}.brand-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.member-guide-link{display:inline-block;border:1px solid #f4cf72;color:#f4cf72;border-radius:20px;padding:6px 10px;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}.member-guide-link:active{background:#ffffff20}.wrap{max-width:900px;margin:auto;padding:14px 12px 90px}.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px;position:sticky;top:0;background:var(--bg);z-index:4}.tab{border:1px solid var(--line);background:#fff;color:#46516a;border-radius:30px;padding:10px 14px;font-size:13px;font-weight:750;white-space:nowrap}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}.panel{display:none}.panel.active{display:block}body:not(.admin-session) #me{display:none!important}body:not(.membership-ready) .tab[data-tab="central"],body:not(.membership-ready) #central,body:not(.membership-ready) .tab[data-tab="home"],body:not(.membership-ready) .tab[data-tab="middle"],body:not(.membership-ready) .tab[data-tab="advanced"],body:not(.membership-ready) .tab[data-tab="me"],body:not(.membership-ready) #home,body:not(.membership-ready) #middle,body:not(.membership-ready) #advanced,body:not(.membership-ready) #me{display:none!important}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px;box-shadow:0 4px 14px #1b2a4a08}.card h2{font-size:16px;margin:0 0 12px}.sub{color:var(--muted);font-size:12px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#palaceStats{grid-template-columns:repeat(3,minmax(0,1fr))!important}.stat{background:#f6f7fb;border-radius:12px;padding:12px}.stat b{display:block;font-size:21px}.stat span{font-size:11px;color:var(--muted)}.balls{display:flex;flex-wrap:wrap;gap:6px}.ball{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:850;color:#fff;font-size:13px;background:#7a8499}.plus-target{position:relative}.plus-target::before{content:"+";position:absolute;left:50%;top:-13px;transform:translateX(-50%);color:#b12d3a;font-size:13px;line-height:10px;font-weight:950}.carry-target{position:relative}.carry-target::after{content:"●";position:absolute;left:50%;top:-13px;transform:translateX(-50%);color:#f0c419;font-size:10px;line-height:10px;font-weight:900}.end-dot-label{position:relative}.end-dot-label::after{content:none}#make .end-setting-row .field:first-child .end-dot-label::before{content:"●";display:inline-block;color:#16a34a;font-size:11px;margin-right:6px;vertical-align:1px}#make label[for="carryCount"]::before{content:"●";display:inline-block;color:#eab308;font-size:11px;margin-right:6px;vertical-align:1px}.end-target{position:relative;background-image:none}.end-target::before{content:"●";position:absolute;left:50%;top:-13px;transform:translateX(-50%);color:#16a34a;font-size:10px;line-height:10px;font-weight:900}.triple-end-target{position:relative;background-image:none}.triple-end-target::before{content:"●";position:absolute;left:50%;top:-13px;transform:translateX(-50%);color:#16a34a;font-size:10px;line-height:10px;font-weight:900}.ball.fixed{outline:3px solid #26324b;outline-offset:2px;font-weight:950}.ball.excluded{opacity:.22;text-decoration:line-through}.ball.b1{background:#e5b422;color:#302300}.ball.b2{background:#4389d8}.ball.b3{background:#e05252}.ball.b4{background:#7b8492}.ball.b5{background:#26945f}.ball.small{width:27px;height:27px;font-size:11px}.ball.consecutive{box-shadow:0 0 0 2px #d5a83b}.run-group{position:relative;display:inline-flex;align-items:flex-start;gap:6px;padding-bottom:5px}.run-group::after{content:"";position:absolute;left:2px;right:2px;bottom:1px;border-bottom:2px solid #182033}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}#make .make-setting-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;margin:10px 0!important}#make .make-setting-row input,#make .make-setting-row select{display:block;width:100%!important}#make .plus-setting-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:10px 0}#make .plus-setting-row .field{min-width:0;margin:0}#make .plus-setting-row label{font-size:12px;white-space:nowrap}#make .plus-setting-row select{width:100%;padding:10px 5px;font-size:13px}#make .end-setting-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:10px 0}#make .end-setting-row .field{min-width:0;margin:0}#make .end-setting-row label{font-size:12px;white-space:nowrap}#make .end-setting-row select{width:100%;padding:10px 5px;font-size:13px}#make .make-action-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px;width:100%}#make .make-action-row .btn{flex:1;min-width:0}.field label{font-size:12px;color:#59647a;font-weight:700}.field label.pick-title{display:flex;align-items:center;width:100%;font-size:17px;font-weight:900;letter-spacing:-.3px}.field label.fixed-title{color:#244f9b}.field label.exclude-title{color:#c23c48}input,select,textarea{font:inherit;border:1px solid #d9dfeb;border-radius:10px;padding:11px;background:#fff;color:var(--ink);width:100%;min-width:0}button{font:inherit;cursor:pointer}.btn{border:0;background:var(--navy);color:white;border-radius:10px;padding:11px 14px;font-weight:750}.btn.goldbtn{background:#d5a83b;color:#171d2e}.btn.light{background:#eef1f7;color:#303b52}.btn.danger{background:#fff0f1;color:#b12d3a}.btn:disabled{opacity:.4;cursor:not-allowed}.numbers{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.pick{border:1px solid var(--line);background:#f8f9fc;border-radius:9px;padding:8px 0;font-weight:750;color:#34405a}.pick.on{background:#263b68;color:white;border-color:#263b68}.pick.combo{background:#2874d0;color:#fff;border-color:#1d5eae}.pick.fixedpick{background:#26945f;color:#fff;border-color:#167346}.pick.off{opacity:.25;text-decoration:line-through}.line{height:1px;background:var(--line);margin:13px 0}.draw{display:block;padding:11px 0;border-bottom:1px solid var(--line)}.draw:last-child{border:0}.recent-wrap{position:relative}.recent-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}.recent-links line{stroke:#d5a83b;stroke-width:2.5;stroke-linecap:round;opacity:.9}.recent-row{position:relative;z-index:2}.drawhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.drawhead strong{font-size:13px}.drawdate{font-size:11px;color:var(--muted)}.drawbottom{display:flex;align-items:center;justify-content:space-between;gap:8px}.drawbottom .balls{align-items:center;gap:5px}.drawbottom .ball{width:31px;height:31px;font-size:12px}.bonusmark{font-weight:850;color:#5c667a;font-size:13px;white-space:nowrap}.drawdelete{margin-left:auto;white-space:nowrap}.tag{font-size:10px;padding:4px 7px;border-radius:20px;background:#edf1f8;color:#50607b}.resultset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.saved-mark-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:10px 0}.saved-mark-cell{height:23px;max-width:none;width:100%;justify-self:stretch;border:1px solid #c66b6b;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#9a4545;background:#fff}.saved-mark-cell.marked{background:#c92735;color:#fff;border:1.5px solid #a81725;box-shadow:inset 0 0 0 1px #fff}.saved-mark-wrap{padding:8px 5px;background:#fff;border:1px solid #cf7777;border-radius:2px}.saved-mark-legend{font-size:10px;color:#8b5555;margin-top:5px}.saved-slip{border:1.5px solid #c66b6b;padding:8px;background:#fff;margin:10px 0;color:#9a4545}.saved-slip-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cf7777;padding-bottom:5px;font-size:11px;font-weight:800;color:#c92735}.saved-slip-head span:last-child{font-weight:600;color:#9a4545}.saved-print-actions{display:flex;justify-content:flex-end;gap:8px;margin:10px 0}.print-only{display:none}@media print{@page{size:A4 landscape;margin:8mm}body{background:#fff!important;color:#000!important}header,.tabs,.footer,#home,#make,#draw,.saved-print-actions,.saved-delete,.saved-time,.saved-mark-legend{display:none!important}.wrap{max-width:none!important;padding:0!important;margin:0!important}#saved{display:block!important}.card{border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}#saved .card>div:first-child{display:none!important}#savedList{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;margin:0!important}.resultset{break-inside:avoid;border:1px solid #c66b6b!important;border-radius:0!important;padding:2mm!important;margin:0!important}.saved-slip{margin:0!important;padding:2mm!important}.saved-mark-cell{height:6mm!important;font-size:8pt!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.saved-mark-grid{gap:1mm!important}.saved-mark-cell.marked{background:#c92735!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.saved-slip-head{font-size:8pt!important}.saved-mark-wrap{padding:1mm!important}.saved-print-title{display:block!important;grid-column:1/-1;text-align:center;font-size:13pt;font-weight:800;margin-bottom:2mm}}.resultset .balls{margin:9px 0}#advancedGenerated .balls{gap:3px}.fixednum{font-weight:950;color:#101a32;text-decoration:underline;text-decoration-thickness:2px}.member-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.member-plan{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff}.member-plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.member-plan-head h3{margin:0}.member-plan-head strong{display:inline-block;white-space:nowrap}.member-plan h3{font-size:14px;margin:0 0 6px}.member-plan strong{display:block;font-size:15px;color:#263b68}.member-plan p{font-size:11px;line-height:1.5;color:var(--muted);margin:7px 0}.member-join{display:inline-block;text-decoration:none;text-align:center;background:var(--navy);color:#fff;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:800}@media(max-width:560px){.member-grid{grid-template-columns:1fr}}.notice{background:#fff8e8;border:1px solid #f0dfb5;color:#74561a;border-radius:10px;padding:10px;font-size:12px;line-height:1.5}.hidden{display:none!important}.membership-overlay{position:fixed;inset:0;z-index:20;background:#10182dcc;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.membership-dialog{width:min(900px,100%);max-height:92vh;overflow:auto;border-radius:16px}.membership-dialog .card{margin:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.table{width:100%;border-collapse:collapse;font-size:12px}.table td,.table th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:center}.table th{color:var(--muted);font-weight:700}.bar{height:8px;border-radius:8px;background:#edf0f6;overflow:hidden}.bar i{display:block;height:100%;background:#d5a83b;border-radius:8px}.footer{text-align:center;color:#9aa3b5;font-size:10px;padding:20px 0}
+@media print{body.central-print header,body.central-print .tabs,body.central-print .footer,body.central-print #home,body.central-print #middle,body.central-print #advanced,body.central-print #special,body.central-print #signup,body.central-print #login,body.central-print #admin,body.central-print #me{display:none!important}body.central-print #central{display:block!important}body.central-print .central-actions{display:none!important}}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,1fr)}.numbers{grid-template-columns:repeat(9,1fr)}}
+.admin-summary{display:contents;font-size:11px;font-weight:800;color:#34405a}.admin-summary span{white-space:nowrap;text-align:center}.admin-summary b{font-size:13px;color:#182033}.admin-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}.admin-members-table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:11px}.admin-members-table th,.admin-members-table td{padding:8px 7px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line);white-space:nowrap}.admin-members-table th{background:#f5f6fa;color:#59647a;font-weight:800;position:sticky;top:0;z-index:1}.admin-members-table tr:last-child td{border-bottom:0}.admin-members-table th:first-child,.admin-members-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:56px;width:56px;max-width:56px;border-right:2px solid #cbd3e1}.admin-members-table th:first-child{background:#e9edf5;z-index:3;font-weight:900;color:#182033}.admin-members-table td.admin-seq-cell{font-size:13px;font-weight:900;color:#182033;min-width:56px;width:56px;max-width:56px;background:#f4f6fa;border-right:2px solid #cbd3e1}.admin-status-cell{min-width:82px}.admin-status-btn{border:0;border-radius:7px;padding:5px 7px;background:#fff3d8;color:#8a5a00;font-size:10px;font-weight:850;white-space:nowrap}.admin-status-done{display:inline-block;border-radius:7px;padding:5px 7px;background:#e7f5ee;color:#16734f;font-size:10px;font-weight:850}.admin-renewal-requested{display:inline-block;border:0;border-radius:7px;padding:6px 9px;background:#a86b00;color:#fff;font-size:10px;font-weight:950;box-shadow:inset 0 0 0 1px #754900}.member-renewal-active{background:#a86b00!important;color:#fff!important;border-color:#754900!important}.admin-row-actions{display:flex;align-items:center;justify-content:center;gap:5px}.admin-row-actions .btn{padding:5px 7px;font-size:10px}.admin-row-actions details{position:relative}.admin-row-actions summary{cursor:pointer;list-style:none;padding:5px 7px;border-radius:7px;background:#eef1f7;font-weight:800;font-size:10px}.admin-row-actions details[open] .admin-more{position:absolute;right:0;top:27px;z-index:5;display:flex;flex-direction:column;gap:5px;min-width:105px;padding:7px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 5px 16px #1b2a4a20}.admin-row-actions .admin-more .btn{width:100%;white-space:nowrap}@media(max-width:560px){.admin-summary{gap:6px;font-size:10px}.admin-summary b{font-size:12px}}
+.admin-plan-fields{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.3fr);gap:10px;align-items:start}.admin-plan-fields .field{min-width:0}@media(max-width:360px){.admin-plan-fields{grid-template-columns:minmax(88px,.7fr) minmax(0,1.3fr);gap:6px}.admin-plan-fields select{font-size:12px;padding:10px 6px}}
+#advanced .numbers{grid-template-columns:repeat(9,1fr)}#advanced .pick{padding:7px 0}
+.band-analysis-list{display:flex;flex-direction:column;gap:10px}.band-analysis-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.band-analysis-row:last-child{border-bottom:0}.band-analysis-name{flex:0 0 62px;font-size:12px;color:#34405a}.band-analysis-numbers{display:flex;align-items:stretch;justify-content:space-around;gap:3px;flex:1;min-width:0}.band-analysis-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:57px}.band-analysis-count{font-size:10px;line-height:12px;font-weight:800;color:#16a34a}.band-analysis-bar{width:65%;max-width:15px;min-height:2px;background:#16a34a;border-radius:4px 4px 0 0}.band-analysis-number{font-size:10px;line-height:13px;font-weight:800;color:#2454c5;margin-top:3px}@media(max-width:390px){.band-analysis-row{gap:5px}.band-analysis-name{flex-basis:54px;font-size:11px}.band-analysis-numbers{gap:1px}.band-analysis-number{font-size:9px}.band-analysis-count{font-size:9px}}
+.frequency-mark{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:28px}.frequency-top{height:8px;line-height:8px;font-size:10px;font-weight:800}.frequency-bottom{height:8px;line-height:8px;font-size:10px;font-weight:800}.frequency-top.hot{color:#d94b4b}.frequency-top.cold{color:#111}.frequency-bottom.warm{color:#4389d8}
+/* Gold Lotto loading animation */
+.loading-dots{display:inline-flex;align-items:center;gap:5px;margin-left:7px;vertical-align:middle;height:14px}
+.loading-dots i{display:block;width:5px;height:5px;border-radius:50%;background:#d5a83b;animation:goldDotSlide .85s ease-in-out infinite alternate}
+.loading-dots i:nth-child(2){animation-delay:.12s}.loading-dots i:nth-child(3){animation-delay:.24s}
+@keyframes goldDotSlide{0%{transform:translateX(-5px);opacity:.35}100%{transform:translateX(5px);opacity:1}}
+.loading-status{display:inline-flex;align-items:center;gap:8px}
+.loading-status .loading-label{display:inline-block;font-size:20px;font-weight:800;line-height:1.3}
+.loading-status .loading-dots{display:inline-flex;align-items:center;gap:5px;margin:0;height:14px}
+.loading-status .loading-dots i{display:block;width:6px;height:6px;border-radius:50%;background:#d5a83b;animation:goldDotSlide .7s ease-in-out infinite alternate}
+.loading-status .loading-dots i:nth-child(2){animation-delay:.15s}
+.loading-status .loading-dots i:nth-child(3){animation-delay:.3s}
+@media(prefers-reduced-motion:reduce){.loading-status .loading-dots i{animation:none}}
+
+
+#regressionStats{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
+#regressionStats *{box-sizing:border-box}
+.regression-list{display:flex;flex-direction:column;gap:9px;width:100%;min-width:0}
+.regression-pair{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:5px;width:100%;min-width:0;padding:8px;border:1px solid var(--line,#e2e8f0);border-radius:10px}
+.regression-side{min-width:0;overflow:hidden}
+.regression-label{font-size:11px;color:#000;font-weight:800;margin-bottom:3px}
+.regression-round{font-size:14px;font-weight:800;color:#2454c5;margin-bottom:6px}
+.regression-balls{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.regression-balls .ball{width:29px;height:29px;min-width:0;font-size:13px}
+.regression-date{font-size:11px;margin-top:5px;overflow-wrap:anywhere}
+.regression-arrow{text-align:center;font-weight:800;color:#64748b;line-height:1.15;white-space:nowrap}.regression-no-common{display:block;color:#000;font-size:15px;font-weight:900;line-height:1;margin-top:2px}
+.regression-common{grid-column:1/-1;border-top:1px solid var(--line,#e2e8f0);padding-top:5px;font-size:11px;color:var(--muted,#64748b)}
+.regression-missing{grid-column:1/-1;font-size:12px;color:#b45309}
+@media(max-width:560px){.regression-pair{padding:6px;gap:3px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}.regression-balls{gap:3px}.regression-balls .ball{width:25px;height:25px;font-size:12px}}
+
+.regression-pair{grid-template-columns:minmax(0,1.15fr) 26px minmax(0,1.15fr)}
+.regression-side{padding:3px;}
+.regression-balls{gap:5px}
+.regression-balls .ball{width:32px;height:32px;font-size:14px}
+.regression-balls .regression-bonus{border:0;box-shadow:none;font-weight:900}
+@media(max-width:560px){.regression-pair{grid-template-columns:minmax(0,1.15fr) 20px minmax(0,1.15fr);padding:7px;gap:4px}.regression-balls{gap:4px}.regression-balls .ball{width:28px;height:28px;font-size:13px}}
+/* Keep each draw's six winning numbers and bonus on one line */
+.regression-balls{display:flex;flex-wrap:nowrap;align-items:center;gap:3px;white-space:nowrap}
+.regression-balls .ball{flex:0 0 25px;width:25px;height:25px;font-size:11px}
+.regression-balls .regression-bonus{flex:0 0 25px;width:25px;height:25px;font-size:10px}
+@media(max-width:560px){.regression-balls{gap:1px}.regression-balls .ball,.regression-balls .regression-bonus{flex:0 0 19px;width:19px;height:19px;font-size:9px}.regression-side{padding:1px}.regression-pair{gap:2px;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr)}}
+
+/* 고급 생성결과: 조합 번호와 합계를 한 줄로 정렬 */
+#advancedGenerated .resultset{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;padding:8px 6px;margin:7px 0}
+#advancedGenerated .resultset>b{flex:0 0 26px;width:26px;white-space:nowrap;font-size:12px}
+#advancedGenerated .resultset .balls{display:flex;flex:1 1 auto;flex-wrap:nowrap;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;min-width:0;margin:0}
+#advancedGenerated .resultset .balls .ball{flex:0 0 25px;width:25px;height:25px;font-size:11px}
+#advancedGenerated .resultset .balls>span:last-child{flex:0 0 auto;margin-left:4px!important;font-size:11px!important;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand-row"><h1><span class="brand-gold">골드</span> <span class="brand-lotto">로또</span></h1><button type="button" class="auth-top-btn" id="shareSiteBtn">공유</button><a class="member-guide-link" href="#membershipGuide" id="openMembership">회원권 안내</a></div><p>9궁 · 끝수 · 번대 등 통계로 만든 조합 시스템</p></div><div class="auth-top-actions"><button type="button" class="auth-top-btn primary" data-tab="signup">회원가입</button><button type="button" class="auth-top-btn" data-tab="login">로그인</button></div></div></header>
+<div class="wrap">
+<nav class="tabs">
+<button class="tab active" data-tab="home">동구</button><button class="tab" data-tab="middle">서구</button><button class="tab" data-tab="advanced">남구</button><button class="tab" data-tab="special">북구</button><button class="tab" data-tab="me">나</button><button class="tab" data-tab="central" id="centralTab">중앙</button><button class="tab" data-tab="admin" id="adminTab">관리자</button>
+</nav>
+<div id="memberPeriodInfo" class="notice hidden" style="margin:10px 0;line-height:1.7"><span id="memberPeriodText"></span><button type="button" class="btn light hidden" id="openRenewalPayment" style="margin:8px 0 0">연장</button></div>
+<section id="home" class="panel active">
+
+<div class="notice">통계와 조합은 당첨을 보장하지 않습니다.</div>
+
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">최근 당첨 회차</h2><strong style="font-size:16px;color:#2454c5">홀:짝</strong></div><div id="recentDraws" class="sub" style="margin-top:12px">아직 입력된 회차가 없습니다.</div></div>
+<div class="card"><h2>최근 10회 번호 합계 그래프</h2><div id="recentSumGraph" class="sub" style="margin-top:10px">당첨번호를 입력하면 합계 그래프를 표시합니다.</div></div>
+<div class="card"><h2>조합 필터</h2><p class="sub">합계 범위와 홀수 개수를 지정해 조건에 맞는 조합을 생성합니다.</p><div class="two"><div class="field"><label>번호 합계 최소</label><input id="advSumMin" type="number" min="21" max="254" value="100"></div><div class="field"><label>번호 합계 최대</label><input id="advSumMax" type="number" min="21" max="254" value="170"></div><div class="field"><label>홀수 개수</label><select id="advOddCount"><option value="">제한 없음</option><option value="0">0개</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option></select></div><div class="field"><label>시작수 선택</label><select id="advStartNumber"><option value="">선택 안 함</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option></select></div><div class="field"><label>생성 세트 수</label><select id="advSetCount"><option>5</option><option>10</option><option>20</option><option>30</option><option>50</option></select></div></div><button class="btn goldbtn" id="advancedGenerate">필터 조합 생성</button><div id="advancedGenerated" class="sub" style="margin-top:10px">필터 조건을 설정해 조합을 생성하세요.</div><button class="btn light" id="advancedSaveAll" style="margin-top:10px">생성 조합 전체 저장</button></div>
+
+<div class="card"><h2>최근 10주 끝수 출현</h2><div id="extraStats" class="sub">당첨번호를 입력하면 분석합니다.</div></div>
+
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">최근 번호 출현</h2><select id="freqWindow" style="width:auto;min-width:105px"><option value="10" selected>최근 10회</option><option value="15">최근 15회</option><option value="20">최근 20회</option><option value="25">최근 25회</option><option value="30">최근 30회</option></select></div><div id="freqStats" class="sub" style="margin-top:10px">당첨번호를 입력하면 분석합니다.</div></div><div class="card"><h2>빈도수 분석</h2><p class="sub">최근 당첨번호 출현 빈도를 기준으로 핫한 수와 미지근한 수를 나누어 조합합니다. 당첨 예측이나 보장은 아닙니다.</p><div class="row" style="align-items:flex-end;gap:8px"><div class="field" style="flex:1;margin:8px 0"><label>최근 회차를 선택하세요</label><select id="recommendWindow"><option value="10" selected>최근 10회</option><option value="15">최근 15회</option><option value="20">최근 20회</option><option value="25">최근 25회</option><option value="30">최근 30회</option></select></div><button class="btn" id="frequencyAnalyzeBtn" style="white-space:nowrap;margin-bottom:8px;background:#dc2626;color:#fff;border-color:#dc2626">빈도분석</button></div><div id="recommendCandidates" class="sub" style="margin:10px 0"></div><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="field"><label>핫한 수 <span style="color:#d94b4b;font-weight:900">●</span></label><select id="hotPickCount"><option value="0">0수</option><option value="1">1수</option><option value="2">2수</option><option value="3" selected>3수</option><option value="4">4수</option><option value="5">5수</option><option value="6">6수</option></select></div><div class="field"><label>미지근한 수 <span style="color:#4389d8;font-weight:900">●</span></label><select id="warmPickCount"><option value="0">0수</option><option value="1">1수</option><option value="2" selected>2수</option><option value="3">3수</option><option value="4">4수</option><option value="5">5수</option><option value="6">6수</option></select></div><div class="field"><label>미출수 <span style="color:#111;font-weight:900">×</span></label><select id="coldPickCount"><option value="0">0수</option><option value="1" selected>1수</option><option value="2">2수</option><option value="3">3수</option><option value="4">4수</option><option value="5">5수</option><option value="6">6수</option></select></div></div><div class="row" style="align-items:center;justify-content:space-between;gap:8px;margin-top:10px"><p id="recommendPickTotal" class="sub" style="margin:0">선택 합계: 4수 / 최대 6수</p><button class="btn goldbtn" id="recommendBtn" style="white-space:nowrap;margin-left:auto">초급 생성</button></div><div id="recommendResult" class="sub" style="margin-top:12px"></div><div class="row" style="margin-top:10px;align-items:center;justify-content:flex-end"><span style="color:#68738a;font-size:22px;line-height:1" aria-hidden="true">↓</span><button class="btn" id="saveRecommendation" style="background:#16a34a;color:#fff;border-color:#16a34a">초급 저장</button></div></div><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">초급 용지 <span id="basicSavedCount" class="sub" style="font-weight:700;white-space:nowrap">(총 0 게임)</span></h2><div class="row"><button class="btn light" type="button" onclick="printBasicSaved()" style="white-space:nowrap">PDF로 저장</button><button class="btn danger" id="basicClearSaved" style="white-space:nowrap">전체삭제</button></div></div><div id="basicSavedList" style="margin-top:10px" class="sub">저장된 조합이 없습니다.</div></div></section><div id="membershipOverlay" class="membership-overlay hidden"><div class="membership-dialog"><div class="card" id="membershipGuide"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><p class="sub" style="margin:0">광고 없이 동구·서구·남구·북구 회원제로 운영합니다.</p><button type="button" class="btn light" id="closeMembership" style="flex-shrink:0">닫기</button></div><h2 style="text-align:center">회원권 안내</h2><div class="member-grid"><div class="member-plan"><div class="member-plan-head"><h3>동구</h3><strong>월 5,000원</strong></div><p>기존 초급 기능</p></div><div class="member-plan"><div class="member-plan-head"><h3>서구</h3><strong>월 10,000원</strong></div><p>기존 중급 기능 포함</p></div><div class="member-plan"><div class="member-plan-head"><h3>남구</h3><strong>월 50,000원</strong></div><p>기존 고급 기능 포함</p></div><div class="member-plan"><div class="member-plan-head"><h3>북구</h3><strong>월 100,000원</strong></div><p>기존 특급 기능 포함</p></div></div><div class="notice" style="margin-top:13px">이용료 입금 확인 후 신청한 구역과 이용기간을 부여합니다. 이용기간이 끝날 때까지 재입금이 확인되지 않으면 이용권이 종료되며, 별도의 해지 신청은 필요하지 않습니다. 동구·서구·남구·북구 모두 월간 이용권입니다.</div><div class="notice" style="margin-top:9px;border:1px solid #f0b4b4;color:#b91c1c"><strong>환불 안내</strong><br>회원권 결제 후 환불은 원칙적으로 불가합니다. 회원권 구매 전 이용 조건을 충분히 확인하시기 바랍니다. 다만 관계 법령에 따라 청약철회 또는 환불이 인정되는 경우와 운영자 귀책 사유가 있는 경우에는 관련 법령에 따라 처리합니다.</div><p class="sub" style="margin-top:9px">간단한 회원가입 후 계좌이체를 완료하시면 관리자가 확인 후 이용기간이 부여됩니다..</p></div></div></div><section id="middle" class="panel"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">9궁 분석</h2><select id="palaceWindow" style="width:auto;min-width:105px"><option value="10" selected>최근 10회</option><option value="15">최근 15회</option><option value="20">최근 20회</option><option value="25">최근 25회</option><option value="30">최근 30회</option></select></div><div id="palaceStats" class="grid" style="margin-top:13px"></div></div><div class="card"><h2>최근 10주 궁수 출현</h2><div id="weeklyPalaceStats" class="sub" style="margin-top:10px">당첨번호를 입력하면 분석합니다.</div></div><div id="make">
+<div class="card"><div class="field"><label class="pick-title fixed-title">고정수 (<span id="fixedCount">0</span>개)<button type="button" class="btn light" id="clearFixed" style="margin-left:auto;padding:5px 10px;font-size:16px">초기화</button></label><div id="fixedPick" class="numbers"></div></div><div class="field"><label class="pick-title exclude-title">제외수 (<span id="excludeCount">0</span>개)<button type="button" class="btn light" id="clearExcluded" style="margin-left:auto;padding:5px 10px;font-size:16px">초기화</button></label><div id="excludePick" class="numbers"></div></div><div class="line"></div>
+<div class="field make-setting-row"><label>번호대 분포 코드 (예: 03120)</label><input id="distCode" inputmode="numeric" maxlength="5" placeholder="비워두면 자동"></div><div class="field make-setting-row"><label for="carryCount">이월수 갯수 선택</label><select id="carryCount"><option value="">선택 안 함</option><option value="0">0개</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option></select></div><div class="end-setting-row"><div class="field"><label class="end-dot-label">끝수</label><select id="pairEnd"><option value="">선택 안 함</option><option value="0">0끝</option><option value="1">1끝</option><option value="2">2끝</option><option value="3">3끝</option><option value="4">4끝</option><option value="5">5끝</option><option value="6">6끝</option><option value="7">7끝</option><option value="8">8끝</option><option value="9">9끝</option></select></div><div class="field"><label class="end-dot-label">동끝</label><select id="pairEnd2"><option value="">선택 안 함</option><option value="0">0끝</option><option value="1">1끝</option><option value="2">2끝</option><option value="3">3끝</option><option value="4">4끝</option><option value="5">5끝</option><option value="6">6끝</option><option value="7">7끝</option><option value="8">8끝</option><option value="9">9끝</option></select></div><div class="field"><label class="end-dot-label">3동끝</label><select id="singleEnd"><option value="">선택 안 함</option><option value="0">0끝</option><option value="1">1끝</option><option value="2">2끝</option><option value="3">3끝</option><option value="4">4끝</option><option value="5">5끝</option><option value="6">6끝</option><option value="7">7끝</option><option value="8">8끝</option><option value="9">9끝</option></select></div></div><div class="plus-setting-row"><div class="field"><label><span style="color:red;font-weight:700">+</span> 더하기1</label><select id="plusDiff1"><option value="">선택 안 함</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option></select></div><div class="field"><label><span style="color:red;font-weight:700">+</span> 더하기2</label><select id="plusDiff2"><option value="">선택 안 함</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option></select></div><div class="field"><label><span style="color:red;font-weight:700">+</span> 더하기3</label><select id="plusDiff3"><option value="">선택 안 함</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option></select></div></div><div class="field make-setting-row"><label>생성 세트 수</label><select id="setCount"><option>5</option><option>10</option><option>20</option><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div><div class="row make-action-row" style="margin-top:12px"><button class="btn goldbtn" id="generate">중급 생성</button><button class="btn light" id="resetSettings" style="margin-left:auto;flex:0 0 auto">초기화</button></div></div>
+<div class="card"><div id="generated" class="sub"></div><div class="row" style="justify-content:flex-start;align-items:center;flex-wrap:nowrap;margin-top:12px"><button class="btn light" id="saveAll" style="white-space:nowrap;padding:8px 10px">중급 저장</button><span style="color:#68738a;font-size:22px;line-height:1" aria-hidden="true">↓</span></div></div>
+
+</div><div id="saved"><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">중급 용지 <span id="savedCount" class="sub" style="font-weight:700;white-space:nowrap">(총 0 게임)</span></h2><div class="row"><button class="btn light" onclick="printSaved()" style="white-space:nowrap">가상 인쇄</button><button class="btn danger" id="clearSaved" style="white-space:nowrap">전체삭제</button></div></div><div class="saved-print-actions"><span class="sub">인쇄 시 A4 가로 방향 · 한 장에 최대 5조합</span></div><div id="savedList" style="margin-top:10px" class="sub">저장된 조합이 없습니다.</div></div></div></section><section id="advanced" class="panel">
+<div class="card"><h2>고급 회원 전용 기능</h2><p class="sub">초급·중급의 모든 기능에 더해 추천 분석, 나만의 번호, 조합 이력, 회차 비교와 고급 필터를 이용합니다.</p></div>
+<div class="card">
+<h2>최근 33주 번대 출현 <span style="font-size:12px;font-weight:500">(b는 보볼)</span></h2>
+<div style="overflow-x:auto">
+<table style="width:100%;min-width:560px;border-collapse:collapse;text-align:left;font-size:12px">
+<thead><tr>
+<th style="padding:7px 4px">회차</th><th style="padding:7px 4px">단번대 1~9</th><th style="padding:7px 4px">10번대 10~19</th><th style="padding:7px 4px">20번대 20~29</th><th style="padding:7px 4px">30번대 30~39</th><th style="padding:7px 4px">40번대 40~45</th>
+</tr></thead>
+<tbody>
+<tr><th>1256회</th><td><span style="color:#2454c5;font-weight:800">9</span></td><td><span style="color:#2454c5;font-weight:800">10</span>, <span style="color:#2454c5;font-weight:800">15</span></td><td><span style="color:#2454c5;font-weight:800">21</span>, <span style="color:#2454c5;font-weight:800">23</span>, <span style="color:#2454c5;font-weight:800">28b</span></td><td>·</td><td><span style="color:#2454c5;font-weight:800">40</span></td></tr>
+<tr><th>1255회</th><td><span style="color:#2454c5;font-weight:800">4</span></td><td><span style="color:#2454c5;font-weight:800">14</span>, <span style="color:#2454c5;font-weight:800">16</span></td><td>23, <span style="color:#2454c5;font-weight:800">27b</span></td><td><span style="color:#2454c5;font-weight:800">31</span></td><td><span style="color:#2454c5;font-weight:800">45</span></td></tr>
+<tr><th>1254회</th><td>·</td><td>·</td><td><span style="color:#2454c5;font-weight:800">24</span>, 23b</td><td><span style="color:#2454c5;font-weight:800">33</span>, <span style="color:#2454c5;font-weight:800">36</span>, <span style="color:#2454c5;font-weight:800">39</span></td><td><span style="color:#2454c5;font-weight:800">41</span>, <span style="color:#2454c5;font-weight:800">43</span></td></tr>
+<tr><th>1253회</th><td><span style="color:#2454c5;font-weight:800">6</span></td><td><span style="color:#2454c5;font-weight:800">12</span>, 16, <span style="color:#2454c5;font-weight:800">18b</span></td><td><span style="color:#2454c5;font-weight:800">20</span></td><td><span style="color:#2454c5;font-weight:800">32</span></td><td>41</td></tr>
+<tr><th>1252회</th><td>9</td><td><span style="color:#2454c5;font-weight:800">19</span></td><td>23, 28</td><td>33</td><td><span style="color:#2454c5;font-weight:800">44</span>, 43b</td></tr>
+<tr><th>1251회</th><td><span style="color:#2454c5;font-weight:800">1b</span></td><td>14, 18, 19</td><td><span style="color:#2454c5;font-weight:800">29</span></td><td>·</td><td>40, 45</td></tr>
+<tr><th>1250회</th><td>1, <span style="color:#2454c5;font-weight:800">5</span>, <span style="color:#2454c5;font-weight:800">8b</span></td><td>18</td><td>23, 27, 28</td><td>·</td><td>·</td></tr>
+<tr><th>1249회</th><td><span style="color:#2454c5;font-weight:800">2</span></td><td><span style="color:#2454c5;font-weight:800">11</span>, 16, 14b</td><td><span style="color:#2454c5;font-weight:800">25</span></td><td><span style="color:#2454c5;font-weight:800">34</span>, <span style="color:#2454c5;font-weight:800">35</span></td><td>·</td></tr>
+<tr><th>1248회</th><td>·</td><td>16, 18</td><td>27, <span style="color:#2454c5;font-weight:800">22b</span></td><td>36, <span style="color:#2454c5;font-weight:800">38</span></td><td><span style="color:#2454c5;font-weight:800">42</span></td></tr>
+<tr><th>1247회</th><td>8</td><td>14</td><td>21, 22, 24b</td><td>·</td><td>42, 45</td></tr>
+<tr><th>1246회</th><td>6b</td><td>16</td><td>22, 23, 24, 27, 28</td><td>·</td><td>·</td></tr>
+<tr><th>1245회</th><td>4, 5</td><td>12b</td><td>25, 28</td><td>32</td><td>42</td></tr>
+<tr><th>1244회</th><td>1</td><td><span style="color:#2454c5;font-weight:800">13</span>, 18</td><td><span style="color:#2454c5;font-weight:800">26</span>, 25b</td><td>34, 38</td><td>·</td></tr>
+<tr><th>1243회</th><td>9</td><td>18</td><td>24</td><td>38, 35b</td><td>43, 44</td></tr>
+<tr><th>1242회</th><td>2, 4, 9b</td><td>10, 16</td><td>·</td><td>31</td><td>41</td></tr>
+<tr><th>1241회</th><td><span style="color:#2454c5;font-weight:800">7</span>, 9b</td><td>13, 16</td><td>23, 24</td><td>·</td><td>43</td></tr>
+<tr><th>1240회</th><td>·</td><td>11, 13, 19</td><td>20, 27b</td><td>31</td><td>44</td></tr>
+<tr><th>1239회</th><td>8b</td><td>11, 13</td><td>22</td><td>32, 33, 36</td><td>·</td></tr>
+<tr><th>1238회</th><td>2</td><td>13, 18</td><td>22b</td><td>32, 38</td><td>42</td></tr>
+<tr><th>1237회</th><td>·</td><td>10</td><td>20, 23</td><td>34, <span style="color:#2454c5;font-weight:800">37</span>, 36b</td><td>40</td></tr>
+<tr><th>1236회</th><td>·</td><td>12, 18, 10b</td><td>21, 29</td><td>34, 38</td><td>·</td></tr>
+<tr><th>1235회</th><td>6, 7</td><td>11, 15</td><td>20b</td><td>39</td><td>43</td></tr>
+<tr><th>1234회</th><td>1</td><td>15, 19</td><td>27b</td><td>31, 35</td><td>43</td></tr>
+<tr><th>1233회</th><td>2, 7</td><td>·</td><td>20, 25, 29b</td><td>37</td><td>40</td></tr>
+<tr><th>1232회</th><td><span style="color:#2454c5;font-weight:800">3b</span></td><td>12, 15, 19</td><td>22, 24</td><td>36</td><td>·</td></tr>
+<tr><th>1231회</th><td>4</td><td>13, 14, 18, 15b</td><td>·</td><td>31, 38</td><td>·</td></tr>
+<tr><th>1230회</th><td>3, 8, 9</td><td>·</td><td>22, 28</td><td>·</td><td>42, 45b</td></tr>
+<tr><th>1229회</th><td>·</td><td>12, 13, 16b</td><td>29</td><td>34, 37</td><td>42</td></tr>
+<tr><th>1228회</th><td>1b</td><td>·</td><td>24, 29</td><td><span style="color:#2454c5;font-weight:800">30</span>, 31, 35</td><td>44</td></tr>
+<tr><th>1227회</th><td>1</td><td>14, 16, 13b</td><td>·</td><td>34</td><td>41, 44</td></tr>
+<tr><th>1226회</th><td>4, 6</td><td>13, <span style="color:#2454c5;font-weight:800">17</span></td><td>26, 28</td><td>·</td><td>41b</td></tr>
+<tr><th>1225회</th><td>8, 9</td><td>19</td><td>25</td><td>33b</td><td>41, 42</td></tr>
+<tr><th>1224회</th><td>9</td><td>18</td><td>21, 27, 28b</td><td>·</td><td>44, 45</td></tr>
+</tbody></table></div></div>
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">회귀 (동일 ◯, 없음 X)</h2><label style="display:flex;align-items:center;gap:7px;white-space:nowrap">회귀 <select id="regressionGap" style="width:auto;min-width:90px"><option value="52" selected>52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option><option value="60">60</option><option value="61">61</option><option value="62">62</option><option value="63">63</option><option value="64">64</option><option value="65">65</option><option value="66">66</option><option value="67">67</option><option value="68">68</option><option value="69">69</option><option value="70">70</option><option value="71">71</option><option value="72">72</option><option value="73">73</option><option value="74">74</option><option value="75">75</option><option value="76">76</option><option value="77">77</option><option value="78">78</option><option value="79">79</option><option value="80">80</option><option value="81">81</option><option value="82">82</option><option value="83">83</option><option value="84">84</option><option value="85">85</option><option value="86">86</option><option value="87">87</option><option value="88">88</option><option value="89">89</option><option value="90">90</option><option value="91">91</option><option value="92">92</option><option value="93">93</option><option value="94">94</option><option value="95">95</option><option value="96">96</option><option value="97">97</option><option value="98">98</option><option value="99">99</option><option value="100">100</option><option value="101">101</option><option value="102">102</option><option value="103">103</option><option value="104">104</option><option value="105">105</option></select></label></div><div id="regressionStats" class="sub" style="margin-top:12px">당첨번호를 불러오면 최근 회차와 선택한 회귀 회차를 비교합니다.</div></div>
+ <div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><h2 style="margin:0">번대 분석</h2><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="bandBonusMode" aria-label="보너스 포함 여부" style="width:auto;min-width:108px"><option value="exclude" selected>보너스 제외</option><option value="include">보너스 포함</option></select><select id="bandWindow" style="width:auto;min-width:95px"><option value="10">최근 10회</option><option value="15">최근 15회</option><option value="20">최근 20회</option><option value="25">최근 25회</option><option value="30" selected>최근 30회</option></select></div></div><div id="bandStats" class="sub" style="margin-top:12px"></div></div>
+<div class="card"><h2>번호대 코드조합 <span class="sub" style="font-size:13px;font-weight:500">(예: 03120)</span></h2><div class="field"><input id="basicDistCode" inputmode="numeric" maxlength="5" placeholder="비워두면 자동"></div><div class="row" style="margin-top:12px"><button class="btn goldbtn" id="basicGenerate">조합 생성</button></div><div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h2 style="margin:0">생성결과</h2><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn light" id="basicSaveAll" style="white-space:nowrap;padding:8px 10px">전체저장</button><button class="btn danger" id="basicClearGenerated" style="white-space:nowrap;padding:8px 10px">전체삭제</button></div></div><div id="basicGenerated" class="sub">분포코드를 입력하고 조합 생성을 누르세요.</div></div></div>
+
+<div class="card"><h2>과거 동반수 미동반수 조회</h2><div class="row" style="justify-content:flex-end"><span id="historySelectedBall" class="ball" style="flex:0 0 34px;visibility:hidden"></span><select id="historyNumber" style="flex:0 0 110px;max-width:110px"><option value="">번호 선택</option><option value="1">1번</option><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option><option value="5">5번</option><option value="6">6번</option><option value="7">7번</option><option value="8">8번</option><option value="9">9번</option><option value="10">10번</option><option value="11">11번</option><option value="12">12번</option><option value="13">13번</option><option value="14">14번</option><option value="15">15번</option><option value="16">16번</option><option value="17">17번</option><option value="18">18번</option><option value="19">19번</option><option value="20">20번</option><option value="21">21번</option><option value="22">22번</option><option value="23">23번</option><option value="24">24번</option><option value="25">25번</option><option value="26">26번</option><option value="27">27번</option><option value="28">28번</option><option value="29">29번</option><option value="30">30번</option><option value="31">31번</option><option value="32">32번</option><option value="33">33번</option><option value="34">34번</option><option value="35">35번</option><option value="36">36번</option><option value="37">37번</option><option value="38">38번</option><option value="39">39번</option><option value="40">40번</option><option value="41">41번</option><option value="42">42번</option><option value="43">43번</option><option value="44">44번</option><option value="45">45번</option></select><button class="btn" id="searchHistory">조회</button></div><div id="historyResults" class="sub" style="margin-top:10px">번호를 선택하고 조회를 누르세요.</div></div>
+<div class="card"><h2>동월동일 번호 조회</h2><p class="sub">월과 일을 선택하면 과거 같은 날짜에 추첨한 당첨번호를 조회합니다.</p><div class="row" style="gap:8px"><select id="sameDateMonth" aria-label="월 선택" style="flex:1"><option value="">월 선택</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select><select id="sameDateDay" aria-label="일 선택" style="flex:1"><option value="">일 선택</option><option value="01">1일</option><option value="02">2일</option><option value="03">3일</option><option value="04">4일</option><option value="05">5일</option><option value="06">6일</option><option value="07">7일</option><option value="08">8일</option><option value="09">9일</option><option value="10">10일</option><option value="11">11일</option><option value="12">12일</option><option value="13">13일</option><option value="14">14일</option><option value="15">15일</option><option value="16">16일</option><option value="17">17일</option><option value="18">18일</option><option value="19">19일</option><option value="20">20일</option><option value="21">21일</option><option value="22">22일</option><option value="23">23일</option><option value="24">24일</option><option value="25">25일</option><option value="26">26일</option><option value="27">27일</option><option value="28">28일</option><option value="29">29일</option><option value="30">30일</option><option value="31">31일</option></select></div><div id="sameDateResults" class="sub" style="margin-top:10px">월과 일을 선택해 주세요.</div></div>
+<div class="card"><h2>회차별 통계 비교</h2><p class="sub">선택한 두 회차의 당첨번호와 홀짝·합계·9궁 분포를 비교합니다.</p><div class="two"><div class="field"><label>첫 번째 회차</label><select id="compareRoundA"></select></div><div class="field"><label>두 번째 회차</label><select id="compareRoundB"></select></div></div><button class="btn" id="compareRounds">회차 비교</button><div id="compareResult" class="sub" style="margin-top:12px">회차를 선택하고 비교를 누르세요.</div></div>
+</section><section id="special" class="panel"><div class="card"><div class="row" style="align-items:center;gap:10px"><h2 style="margin:0">수동</h2><span id="myNumberCount" class="sub">선택 0/6개</span></div><p class="sub">1~45에서 번호를 정확히 6개 선택한 뒤 과거 전체 당첨번호와 대조합니다. 과거 1등 본번호 6개와 같은 조합은 저장할 수 없습니다.</p><div id="myNumberPicker" class="numbers" style="margin:10px 0"></div><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap"><button class="btn" id="myNumberHistoryBtn">과거 당첨 이력 조회</button><strong id="myNumberTotal" style="display:inline-block!important;visibility:visible!important;color:#d4a017;font-size:16px;font-weight:800;white-space:nowrap">총 0 게임</strong><button class="btn goldbtn" id="saveMyNumbers" disabled>저장</button></div><div id="myNumberHistoryResult" class="sub" style="margin-top:10px">번호 6개를 선택해 주세요.</div><div id="myNumberSaved" class="balls" style="margin-top:12px"></div></div><div class="card"><h2>북구 회원 전용 기능</h2><p class="sub">북구 전용 기능을 준비 중입니다.</p></div></section><section id="central" class="panel"><div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">중앙 저장 공간</h2><div class="row central-actions"><button type="button" class="btn light" id="centralRefresh">새로고침</button><button type="button" class="btn goldbtn" id="centralPrint">인쇄</button></div></div><p class="sub" style="margin-top:8px">본인 회원권 구역에서 저장한 생성 결과를 모읍니다. 해당 구역에서 최대 100게임까지 저장할 수 있습니다.</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0"><div class="stat"><b id="centralGameCount">0 / 100</b><span>저장 게임 수</span></div><div class="stat"><b id="centralBatchCount">0</b><span>저장 묶음</span></div></div><p class="sub" id="centralStatus" role="status">중앙 저장 목록을 불러오세요.</p><div id="centralBatchList" style="margin-top:10px"></div></div></section><section id="signup" class="panel"><div class="card"><h2>회원가입</h2><div class="notice" style="margin:10px 0">아래 안내 내용을 읽어보신 후 가입할 회원권을 선택하면 회원가입할 수 있습니다.</div>
+<div style="border:1px solid var(--line);border-radius:11px;padding:11px;margin:9px 0"><details><summary style="font-weight:800;cursor:pointer">이용약관 보기 (필수)</summary><div class="sub" style="margin-top:10px;line-height:1.75"><b>서비스 목적</b><br>골드 로또는 9궁, 끝수, 번대 및 과거 당첨번호 통계를 활용해 번호 조합과 분석 정보를 제공합니다.<br><b>당첨 보장 없음</b><br>로또 추첨은 무작위이며 통계·분석·추천 조합은 당첨을 예측하거나 보장하지 않습니다. 구매와 이용에 관한 최종 판단은 회원 본인의 책임입니다.<br><b>계정 관리</b><br>회원은 본인의 휴대폰 번호와 비밀번호를 안전하게 관리해야 하며 타인의 계정을 무단으로 사용해서는 안 됩니다.<br><b>서비스 변경 및 중단</b><br>점검, 장애, 외부 서비스 사정 등으로 일부 기능이 변경되거나 일시 중단될 수 있습니다. 운영자 측 오류로 이용이 불가능한 경우 해당 이용기간을 연장하는 방식으로 보상할 수 있습니다.<br><b>이용 제한</b><br>서비스 운영을 방해하거나 비정상적인 방법으로 이용하는 경우 관련 법령과 합리적인 절차에 따라 이용이 제한될 수 있습니다.</div></details><label style="display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center!important;gap:6px;width:100%;text-align:left;white-space:nowrap;margin-top:10px;overflow:visible"><input id="agreeTerms" type="checkbox" style="appearance:auto!important;width:14px!important;height:14px!important;min-width:14px;max-width:14px;flex:0 0 14px;margin:0;padding:0"> <span>이용약관에 동의합니다.</span></label></div>
+<div style="border:1px solid var(--line);border-radius:11px;padding:11px;margin:9px 0"><details><summary style="font-weight:800;cursor:pointer">개인정보 수집·이용 안내 보기 (필수)</summary><div class="sub" style="margin-top:10px;line-height:1.75"><b>수집 항목</b><br>휴대폰 번호, 회원 계정 식별정보 및 이용권 관리에 필요한 정보가 처리됩니다. 비밀번호는 인증 서비스에서 안전하게 처리되는 인증정보로 취급합니다.<br><b>이용 목적</b><br>회원가입 및 로그인, 회원 식별, 이용권 부여·기간 관리, 문의 대응과 서비스 운영에 이용합니다.<br><b>보유 및 이용</b><br>회원정보는 회원관리와 서비스 제공에 필요한 기간 동안 이용하며, 관련 법령에 따라 보존할 의무가 있는 경우 해당 기간 동안 보관한 뒤 파기합니다.<br><b>처리 위탁·외부 서비스</b><br>회원 인증 및 데이터 처리를 위해 Supabase 등 서비스 제공업체를 이용할 수 있으며 외부 서비스의 처리 방식은 해당 업체의 정책을 따릅니다.<br><b>동의 거부 권리</b><br>필수 정보 처리에 동의하지 않으면 회원가입 및 회원 기능 이용이 제한됩니다.</div><p class="sub"><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침 전체 보기</a></p></details><label style="display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center!important;gap:6px;width:100%;text-align:left;white-space:nowrap;margin-top:10px;overflow:visible"><input id="agreePrivacy" type="checkbox" style="appearance:auto!important;width:14px!important;height:14px!important;min-width:14px;max-width:14px;flex:0 0 14px;margin:0;padding:0"> <span>개인정보 수집·이용에 동의합니다.</span></label></div>
+<div style="border:1px solid var(--line);border-radius:11px;padding:11px;margin:9px 0"><details><summary style="font-weight:800;cursor:pointer">회원권·결제 및 이용 안내 보기 (필수)</summary><div class="sub" style="margin-top:10px;line-height:1.75"><b>회원권 요금</b><br>동구: 월 5,000원<br>서구: 월 10,000원<br>남구: 월 50,000원<br>북구: 월 100,000원<br><b>이용권 운영</b><br>네 구역 모두 월간 이용권이며, 운영자가 입금 확인 후 회원 계정에 부여합니다. 이용기간은 부여된 시작일과 만료일을 기준으로 합니다.<br><b>기능 범위</b><br>동구는 기존 초급, 서구는 기존 중급, 남구는 기존 고급, 북구는 기존 특급 기능을 제공합니다.<br><b>서비스 장애</b><br>운영자 측 시스템 오류나 설정 문제로 이용이 불가능했던 경우 해당 대상 회원의 이용기간을 연장하는 방식으로 보상할 수 있습니다. 회원 개인의 기기·통신 환경 문제는 별도 확인이 필요합니다.<br><b>결제 안내</b><br>회원가입을 완료하면 계좌 안내가 표시됩니다. 입금 후 실제 입금자명을 입력하고 이체 완료를 눌러 주세요. 운영자가 입금 내역을 확인한 뒤 회원권을 승인합니다.</div></details><label style="display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center!important;gap:6px;width:100%;text-align:left;white-space:nowrap;margin-top:10px;overflow:visible"><input id="agreePlan" type="checkbox" style="appearance:auto!important;width:14px!important;height:14px!important;min-width:14px;max-width:14px;flex:0 0 14px;margin:0;padding:0"> <span>회원권 요금·결제 및 이용 안내를 확인했습니다.</span></label></div>
+<div class="field"><label for="signupPlan">가입할 회원권 선택 (필수)</label><select id="signupPlan" required><option value="">회원권을 선택해 주세요</option><option value="east_month">동구 · 월 5,000원</option><option value="west_month">서구 · 월 10,000원</option><option value="south_month">남구 · 월 50,000원</option><option value="north_month">북구 · 월 100,000원</option></select><p class="sub">가입 후 입금 확인을 거쳐 운영자가 선택한 구역의 월 이용권을 승인합니다.</p></div><div class="field"><label>휴대폰 번호</label><div class="row" style="display:grid;grid-template-columns:76px 120px 120px;gap:7px;align-items:center;width:max-content;max-width:100%"><span style="display:flex;align-items:center;justify-content:center;height:42px;border:1px solid #d9dfeb;border-radius:10px;background:#f3f5fa;font-weight:800;font-size:13px;white-space:nowrap">010</span><input id="signupPhone1" type="tel" inputmode="numeric" maxlength="4" placeholder="앞 4자리" autocomplete="off" aria-label="휴대폰 번호 앞 네 자리"><input id="signupPhone2" type="tel" inputmode="numeric" maxlength="4" placeholder="뒤 4자리" autocomplete="off" aria-label="휴대폰 번호 뒤 네 자리"></div><p class="sub">국내 휴대폰 번호만 가입할 수 있습니다.</p></div><div class="field"><label>비밀번호 (8자 이상)</label><input id="signupPassword" type="password" placeholder="비밀번호" autocomplete="new-password"></div><div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px"><button class="btn goldbtn" id="authSignup" type="button">회원가입</button><p class="sub" id="authStatusSignup" role="status" aria-live="polite" style="margin:0;flex:1;min-width:180px">가입 후 아래 계좌로 이체해주시기 바랍니다.</p></div><div id="paymentAfterSignup" class="notice hidden" style="margin-top:14px;background:#fff;border-color:#e4e8f0;color:var(--ink)"><h3 style="margin:0 0 8px;font-size:16px">입금 계좌 안내</h3><p style="margin:5px 0">은행: 우체국</p><p style="margin:5px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">계좌번호: <b id="paymentAccountNumber">110016854444</b><button type="button" class="btn light" style="padding:5px 10px;font-size:12px" onclick="copyPaymentAccount()">복사</button><span id="paymentAccountCopyStatus" class="sub" role="status" style="margin:0"></span></p><p style="margin:5px 0">예금주: 최금</p><p class="sub" style="margin:9px 0">신청할 회원권 등급을 확인하고, 실제 이체한 금액과 입금자명을 입력해 주세요. 등급은 신청한 회원권을 기준으로 승인되며 초과 입금액은 잔액으로 이월됩니다.</p><div class="field"><label for="paymentRequestedTier">신청 회원권</label><select id="paymentRequestedTier"><option value="east">동구 · 월 5,000원</option><option value="west">서구 · 월 10,000원</option><option value="south">남구 · 월 50,000원</option><option value="north">북구 · 월 100,000원</option></select></div><div class="field"><label for="paymentDeclaredAmount">실제 이체 금액 (원)</label><input id="paymentDeclaredAmount" type="number" min="1" max="100000000" step="1" placeholder="예: 10000" inputmode="numeric"></div><div class="field"><label for="paymentDepositorName">입금자명</label><input id="paymentDepositorName" type="text" placeholder="실제 입금자명 입력" autocomplete="name"></div><button type="button" class="btn goldbtn" id="savePaymentInfo">이체 완료 신청</button><p id="paymentSaveStatus" class="sub" role="status" style="margin:8px 0 0"></p></div></div></section><section id="login" class="panel"><div class="card"><h2>로그인</h2><p class="sub" id="authStatusLogin">가입한 휴대폰 번호와 비밀번호를 입력해 주세요.</p><div class="field"><label>휴대폰 번호</label><div class="row" style="display:grid;grid-template-columns:58px 1fr 1fr;gap:7px;align-items:center"><span style="display:flex;align-items:center;justify-content:center;height:42px;border:1px solid #d9dfeb;border-radius:10px;background:#f3f5fa;font-weight:800">010</span><input id="loginPhone1" type="tel" inputmode="numeric" maxlength="4" placeholder="앞 4자리" autocomplete="off" aria-label="휴대폰 번호 앞 네 자리"><input id="loginPhone2" type="tel" inputmode="numeric" maxlength="4" placeholder="뒤 4자리" autocomplete="off" aria-label="휴대폰 번호 뒤 네 자리"></div></div><div class="field"><label>비밀번호</label><input id="loginPassword" type="password" placeholder="비밀번호" autocomplete="current-password"></div><div class="row"><button class="btn" id="authLogin">로그인</button><button class="btn light" id="authLogout" style="display:none">로그아웃</button></div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn light" id="passwordResetRequest">비밀번호 분실 신청</button></div><div id="passwordResetStatus" role="status" aria-live="polite" style="display:block;visibility:visible;min-height:24px;margin:8px 0 0;text-align:right;color:#26344d;font-size:13px;line-height:1.5;font-weight:700"></div><div id="forcePasswordChange" class="notice hidden" style="margin-top:12px"><b>새 비밀번호 설정</b><p class="sub">임시 비밀번호로 로그인하셨습니다. 계속 이용하려면 새 비밀번호를 설정해 주세요.</p><div class="field"><label for="newMemberPassword">새 비밀번호 (8자 이상)</label><input id="newMemberPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호"></div><div class="field"><label for="confirmMemberPassword">새 비밀번호 확인</label><input id="confirmMemberPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 다시 입력"></div><button type="button" class="btn goldbtn" id="saveNewMemberPassword">비밀번호 변경</button><p class="sub" id="forcePasswordStatus" role="status"></p></div></div></section><section id="admin" class="panel"><div id="adminTools" class="hidden"><div class="card"><div class="row" style="display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:6px"><h2 style="margin:0;font-size:16px">운영자 회원관리</h2><div class="admin-summary"><span>총 회원 <b id="adminMemberCount">0명</b></span><span>회원권 월 이용료 합계 <b id="adminPaymentTotal">0원</b></span></div></div><p class="sub">회원별 입금 확인 후 승인 및 이용기간 연장을 진행하세요. 기존 이용기간이 남아 있으면 만료일에 이어서 연장되고, 만료된 회원은 승인한 날부터 새 기간이 시작됩니다.</p><div class="field"><label for="adminPhone">회원 휴대폰 번호</label><input id="adminPhone" type="tel" inputmode="tel" placeholder="01012345678"></div><div class="admin-plan-fields"><div class="field"><label for="adminTier">회원 등급</label><select id="adminTier"><option value="east">동구</option><option value="west">서구</option><option value="south">남구</option><option value="north">북구</option></select></div><div class="field"><label for="adminPeriod">이용권</label><select id="adminPeriod"><option value="east_month">동구 월간 · 5,000원</option><option value="west_month">서구 월간 · 10,000원</option><option value="south_month">남구 월간 · 50,000원</option><option value="north_month">북구 월간 · 100,000원</option></select></div></div><button class="btn goldbtn" id="adminAssign">입금 확인 및 승인 · 연장</button><p class="sub" id="adminStatus" role="status"></p><div class="line"></div><div class="row" style="justify-content:space-between;align-items:center"><h3 style="font-size:14px;margin:0">회원 목록</h3><button class="btn light" id="adminRefresh">새로고침</button></div><div id="adminMembers" class="sub" style="margin-top:10px">회원 목록을 불러오세요.</div></div></div></section><section id="me" class="panel"><div class="card"><h2>나만의 공간</h2><p class="sub">당첨번호 입력, 공식 회차 동기화, 입력 회차 관리와 데이터 백업을 이곳에서 관리합니다.</p></div>
+<div id="draw">
+<div class="card"><h2>공식 당첨번호 자동 불러오기</h2><div class="sub">동행복권 결과 페이지에서 최신 회차와 1회부터 전체 회차를 가져옵니다. 첫 동기화는 데이터 양에 따라 시간이 걸릴 수 있습니다.</div><div class="row" style="margin-top:10px"><button class="btn goldbtn" id="syncLatest">최신 회차 갱신</button><button class="btn" id="syncAll">1회부터 전체 가져오기</button></div><p class="sub" id="syncStatus" role="status">아직 자동 동기화를 실행하지 않았습니다.</p><p class="sub">데이터 출처: 동행복권 회차별 결과 조회</p></div>
+<div class="card"><h2>당첨번호 입력</h2><div class="sub">회차와 당첨번호 6개, 보너스 번호를 입력하세요. 기존 회차 번호를 다시 입력하면 덮어씁니다.</div><div class="two"><div class="field"><label>회차</label><input id="round" type="number" min="1" placeholder="예: 1200"></div><div class="field"><label>보너스 번호</label><input id="bonus" type="number" min="1" max="45" placeholder="1~45"></div></div><div class="field"><label>당첨번호 6개 (쉼표로 구분)</label><input id="winning" placeholder="예: 3, 11, 17, 25, 34, 42"></div><button class="btn" id="addDraw">회차 저장 및 통계 갱신</button><div class="line"></div><div class="row"><button class="btn light" id="exportData">데이터 백업</button><label class="btn light" for="importFile">백업 불러오기</label><input id="importFile" type="file" accept="application/json" class="hidden"></div><p class="sub">입력한 데이터는 이 브라우저에 저장됩니다. 다른 기기와 자동 동기화되지 않습니다.</p></div>
+<div class="card"><h2>입력 회차 관리</h2><div id="drawManage" class="sub">저장된 회차가 없습니다.</div></div>
+</div></section>
+
+
+
+<div class="notice" style="margin:10px 0;line-height:1.7"><strong style="color:#dc2626">저장 번호 별도 보관 안내</strong><br>저장한 번호는 가급적 가상 프린트(PDF 저장) 기능을 이용해 별도로 보관하시기 바랍니다. 브라우저 데이터 삭제, 기기 변경·고장 등으로 저장 번호가 없어질 수 있으며, 이 경우 복구를 보장하거나 분실에 대한 책임을 부담할 수 없습니다.</div>
+<div class="footer">GOLD LOTTO · 개인 통계 도구 · 당첨 보장 기능 없음<br><a href="privacy.html">개인정보처리방침</a> · <a href="contact.html">문의하기</a></div>
+</div>
+
+<script>
+const SUPABASE_URL='https://ifuvncambtzmpeonfbuc.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_eC8ZMoX7RHLAHMeRf4IriQ_tzeH17z8';
+let supabaseClient=null, currentMember=null, currentSubscription=null, memberPeriodRecord=null, membershipAccessReady=false, membershipAccessError=false;
+let membershipExpiryTimer=null;
+let adminAuthenticated=false;
+function normalizeKoreanPhone(value){let p=String(value||'').replace(/[^0-9]/g,'');if(p.startsWith('010'))p='+82'+p.slice(1);else if(p.startsWith('82'))p='+'+p;else if(!p.startsWith('+'))p='+'+p;return p}
+let authMode='signup';
+function authMessage(message,mode=authMode){const el=document.getElementById(mode==='login'?'authStatusLogin':'authStatusSignup');if(el)el.textContent=message}
+function initMemberAuth(){
+ if(window.GOLD_LOTTO_PREVIEW)return;
+ const key=SUPABASE_PUBLISHABLE_KEY;
+ if(!window.supabase?.createClient){authMessage('회원 인증 모듈을 불러오지 못했습니다.');return}
+ if(!key||key.includes('여기에_')){authMessage('회원 인증 연결 준비 완료. 게시 가능 키 입력 후 사용할 수 있습니다.');return}
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,key);
+ supabaseClient.auth.getSession().then(({data})=>updateMemberUI(data.session?.user||null));
+ supabaseClient.auth.onAuthStateChange((_event,session)=>updateMemberUI(session?.user||null));
+ // 다른 기기에서 새로 로그인하면 기존 기기의 세션을 확인해 종료합니다.
+ const verifyActiveSession=async()=>{
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session)return;
+  const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action:'check_session'}});
+  if(error||data?.active!==true){
+   await supabaseClient.auth.signOut();
+   authMessage(data?.error||'로그인 세션이 종료되었습니다. 다시 로그인해 주세요.','login');
+   updateMemberUI(null);
+  }
+ };
+ window.setInterval(verifyActiveSession,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifyActiveSession();});
+}
+async function callCentralStorage(body){if(!supabaseClient)return {data:null,error:{message:'로그인 상태를 확인해 주세요.'}};return await supabaseClient.functions.invoke('central-storage',{body});}
+function centralEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function centralPendingKey(){return 'goldLottoCentralPending:'+currentMember.id;}
+function centralMethodKeyForLabel(label){return ({'초급 추천 조합':'east_frequency_recommendation','생성 조합':'west_standard_combination','필터 조합':'south_filter_combination','번호대 코드조합':'south_band_code','동구 생성결과':'south_band_code','북구 수동 번호':'north_manual_numbers'})[label]||'';}
+async function submitCentralPending(pending,showAlert=true){
+ if(pending.user_id!==currentMember?.id)return {ok:false,message:'저장 요청을 만든 회원 계정으로 다시 로그인해 주세요.'};
+ const methodKey=pending.method_key||centralMethodKeyForLabel(pending.label);
+ if(!methodKey)return {ok:false,message:'이전 저장 요청의 생성 방법을 확인할 수 없습니다. 기존 요청을 확인해 주세요.'};
+ const {data,error}=await callCentralStorage({action:'save',request_id:pending.request_id,method_key:methodKey,games:pending.games});
+ if(error||!data?.success)return {ok:false,message:data?.error||error?.message||'다시 시도해 주세요.'};
+ try{const stored=JSON.parse(localStorage.getItem(centralPendingKey())||'null');if(stored?.request_id===pending.request_id)localStorage.removeItem(centralPendingKey());}catch(e){}
+ await loadCentralBatches();
+ if(showAlert)alert(pending.label+' · 중앙 저장 '+Number(data.saved_games??pending.games.length)+'게임 완료\n전체 '+Number(data.member_total_games??0)+'/100게임');
+ return {ok:true,data};
+}
+async function saveCentralGames(games,sourceLabel,methodKey){
+ if(!Array.isArray(games)||!games.length)return false;
+ if(!currentMember||currentMember.app_metadata?.role==='admin'||!membershipDistrict()){alert('승인된 회원 계정으로 로그인해 주세요.');return false;}
+ const normalized=games.map(g=>Array.isArray(g)?[...g].sort((a,b)=>a-b):g);
+ let pending=null;
+ try{pending=JSON.parse(localStorage.getItem(centralPendingKey())||'null');}catch(e){pending=null;}
+ if(pending?.request_id){
+  if(pending.user_id!==currentMember.id){alert('다른 회원 계정의 중앙 저장 대기 요청이 있습니다. 해당 계정으로 로그인해 먼저 처리해 주세요.');return false;}
+  if(JSON.stringify(pending.games)!==JSON.stringify(normalized)||(pending.method_key||centralMethodKeyForLabel(pending.label))!==methodKey){
+   const previous=await submitCentralPending(pending,false);
+   if(!previous.ok){alert('이전 중앙 저장 요청이 아직 완료되지 않았습니다. 먼저 기존 요청을 다시 처리해 주세요.\n'+previous.message);return false;}
+  }else{
+   const retried=await submitCentralPending(pending,false);
+   if(!retried.ok){alert('중앙 저장 대기 중입니다. 연결을 확인한 뒤 다시 저장 버튼을 눌러 주세요.\n'+retried.message);return false;}
+   alert(sourceLabel+' · 이전 저장 요청 확인 완료\n전체 '+Number(retried.data.member_total_games??0)+'/100게임');return true;
+  }
+ }
+ if(!methodKey){alert('중앙 저장 생성 방법을 확인할 수 없습니다.');return false;}
+ const next={request_id:crypto.randomUUID(),user_id:currentMember.id,games:normalized,label:sourceLabel,method_key:methodKey};
+ try{localStorage.setItem(centralPendingKey(),JSON.stringify(next));}
+ catch(e){alert('중앙 저장 대기 정보를 보관하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');return false;}
+ const result=await submitCentralPending(next,false);
+ if(!result.ok){alert('중앙 저장이 아직 완료되지 않았습니다. 저장 요청은 이 브라우저에 보관했습니다. 다시 시도해 주세요.\n'+result.message);return false;}
+ alert(sourceLabel+' · 중앙 저장 '+Number(result.data.saved_games??games.length)+'게임 완료\n전체 '+Number(result.data.member_total_games??0)+'/100게임');
+ return true;
+}
+async function loadCentralBatches(){
+ const status=document.getElementById('centralStatus'),list=document.getElementById('centralBatchList');if(!status||!list)return;
+ status.textContent='중앙 저장 목록을 불러오는 중입니다...';
+ const {data,error}=await callCentralStorage({action:'list'});
+ if(error||!data?.success){status.textContent='불러오기 실패: '+(data?.error||error?.message||'중앙 저장 기능을 확인해 주세요.');return;}
+ const batches=Array.isArray(data.batches)?data.batches:[],total=batches.reduce((n,b)=>n+Number(b.game_count||0),0);
+ document.getElementById('centralGameCount').textContent=currentMember?.app_metadata?.role==='admin'?String(total):total+' / 100';document.getElementById('centralGameCount').nextElementSibling.textContent=currentMember?.app_metadata?.role==='admin'?'전체 회원 저장 게임':'저장 게임 수';document.getElementById('centralBatchCount').textContent=String(batches.length);
+ status.textContent=batches.length?'저장된 생성 결과입니다.':'아직 중앙에 저장된 조합이 없습니다.';
+ const names={east:'동구',west:'서구',south:'남구',north:'북구'};
+ list.innerHTML=batches.map(batch=>{const games=Array.isArray(batch.games)?batch.games:[],stamp=batch.created_at?new Date(batch.created_at).toLocaleString('ko-KR'):'';
+ return '<div class="resultset"><div class="row" style="justify-content:space-between"><b>'+centralEscape(names[batch.district]||'구역 미상')+' · '+centralEscape(batch.method_label||'기존 저장 결과')+' · '+Number(batch.game_count||games.length)+'게임</b><button type="button" class="btn danger central-actions" onclick="deleteCentralBatch(\''+centralEscape(batch.id)+'\')">삭제</button></div><p class="sub">'+centralEscape(stamp)+'</p>'+games.map((nums,i)=>'<div class="row" style="justify-content:flex-start;gap:7px;margin:7px 0"><span class="sub" style="width:22px">'+(i+1)+'.</span><div class="balls">'+balls(nums)+'</div><b style="font-size:12px;margin-left:auto">'+nums.reduce((a,n)=>a+n,0)+'</b></div>').join('')+'</div>';}).join('');
+}
+async function deleteCentralBatch(id){if(!confirm('이 중앙 저장 묶음을 삭제하시겠습니까?'))return;const {data,error}=await callCentralStorage({action:'delete',id});if(error||!data?.success){alert('삭제 실패: '+(data?.error||error?.message||'다시 시도해 주세요.'));return;}await loadCentralBatches();}
+function printCentral(){document.body.classList.add('central-print');window.print();document.body.classList.remove('central-print');}
+document.getElementById('centralRefresh')?.addEventListener('click',loadCentralBatches);
+document.getElementById('centralPrint')?.addEventListener('click',printCentral);
+async function callMemberAdmin(body){
+ if(!supabaseClient)return {error:{message:'Supabase 연결을 확인해 주세요.'}};
+ return await supabaseClient.functions.invoke('member-admin',{body});
+}
+function setMemberTabAccess(){
+ if(window.GOLD_LOTTO_PREVIEW){
+  document.body.classList.add('membership-ready');
+  ['home','middle','advanced','special','me','central'].forEach(name=>{const t=document.querySelector('.tab[data-tab="'+name+'"]');if(t)t.style.display='';});
+  document.getElementById('central')?.classList.remove('hidden');
+  return;
+ }
+ document.body.classList.add('membership-ready');
+ const isAdmin=currentMember?.app_metadata?.role==='admin';
+ document.body.classList.toggle('admin-session',isAdmin);
+ const district=membershipDistrict();
+ const allowedTab=({east:'home',west:'middle',south:'advanced',north:'special'})[district]||'';
+ ['home','middle','advanced','special'].forEach(name=>{
+  const tab=document.querySelector('.tab[data-tab="'+name+'"]');
+  const visible=isAdmin||name===allowedTab;
+  if(tab){tab.classList.toggle('hidden',!visible);tab.style.display=visible?'':'none';}
+ });
+ const me=document.querySelector('.tab[data-tab="me"]');
+ if(me){me.classList.toggle('hidden',!isAdmin);me.style.display=isAdmin?'':'none';}
+ const central=document.getElementById('centralTab'),centralVisible=isAdmin||!!(membershipAccessReady&&!membershipAccessError&&district);
+ if(central){central.classList.toggle('hidden',!centralVisible);central.style.display=centralVisible?'':'none';}
+ document.getElementById('central')?.classList.toggle('hidden',!centralVisible);
+ if(!isAdmin&&allowedTab){
+  const active=document.querySelector('.tab.active');
+  if(active&&['home','middle','advanced','special'].includes(active.dataset.tab)&&active.dataset.tab!==allowedTab)openPanel(allowedTab);
+ }else if(!isAdmin&&!allowedTab){
+  const active=document.querySelector('.tab.active');
+  if(active&&['home','middle','advanced','special'].includes(active.dataset.tab))openPanel(currentMember?'login':'home');
+ }
+}
+function setAdminVisible(visible){
+ const tab=document.getElementById('adminTab');
+ if(tab)tab.classList.toggle('hidden',!visible);
+ if(!visible && document.getElementById('admin')?.classList.contains('active')){
+  document.querySelector('.tab[data-tab="home"]')?.click();
+ }
+}
+function prepareAdminMember(phone,tier){
+ const clean=String(phone||'').replace(/[^0-9+]/g,'');
+ if(!clean)return;
+ $('adminPhone').value=clean;
+ const tierAliases={beginner:'east',middle:'west',advanced:'south'};const safeTier=tierAliases[tier]||(['east','west','south','north'].includes(tier)?tier:'east');
+ $('adminTier').value=safeTier;
+ $('adminPeriod').value=safeTier+'_month';
+ $('adminStatus').textContent='회원 정보를 불러왔습니다. 입금 확인 후 이용권 기간을 선택하고 승인·연장을 눌러주세요.';
+ document.getElementById('adminPhone').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function escapeAdminText(value){
+ return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+let adminMemberTotal=0;
+function adminMemberMarkup(m,index){
+ const sub=m.subscription;
+ const names={beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'};
+ const amounts={east_month:5000,west_month:10000,south_month:50000,north_month:100000};
+ const requestedTier=m.requested_tier||sub?.next_tier||sub?.tier||'';
+ const period=m.requested_period||(['east','west','south','north'].includes(requestedTier)?requestedTier+'_month':'');
+ const feePeriod=sub?.tier?sub.tier+'_month':period;
+ const amount=amounts[feePeriod]||0;
+ const money=(amount?amount.toLocaleString('ko-KR')+'원':'확인 필요')+
+  (m.declared_amount?(m.payment_status==='verified'?' · 확인 '+Number(m.verified_amount||0).toLocaleString('ko-KR')+'원':' · 신청 '+Number(m.declared_amount).toLocaleString('ko-KR')+'원'):'')+
+  (Number(m.credit_balance)>0?' · 잔액 '+Number(m.credit_balance).toLocaleString('ko-KR')+'원':'');
+ const start=sub?.starts_at?new Date(sub.starts_at).toLocaleDateString('ko-KR'):'-';
+ const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'-';
+ const tier=m.requested_tier||sub?.tier||'';
+ const displayTier=sub?.tier||tier;
+ const pendingTier=m.payment_status==='pending'&&sub?.tier&&tier!==sub.tier?tier:'';
+ const nextTier=sub?.next_tier||pendingTier;
+ const tierName=(names[displayTier]||'미정')+(nextTier?' → '+(names[nextTier]||nextTier):'');
+ const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='retained'?'retained':m.member_plan_status==='suspended'?'suspended':'pending';
+ const phone=String(m.phone||'').replace(/[^0-9+]/g,'');
+ const depositor=escapeAdminText(m.depositor_name||'-');
+ const statusCell=status==='approved'?(m.payment_completed?'<span class="admin-status-btn">연장 입금 신청</span>':'<span class="admin-status-done">승인 완료</span>'):status==='retained'?'<span class="admin-status-btn">보존 · 기간 만료</span>':status==='suspended'?'<span class="admin-status-btn">이용 정지</span>':(m.payment_completed&&m.requested_period&&m.requested_tier&&m.payment_request_id?'<button type="button" class="admin-status-btn" onclick="approveAdminMember(\''+phone+'\',\''+m.requested_tier+'\',\''+m.requested_period+'\',\''+m.payment_request_id+'\')">승인 대기</button>':'<span class="admin-status-btn">입금 대기</span>');
+ const resetButton=m.password_reset_requested_at?'<button type="button" class="btn goldbtn" onclick="issueAdminTempPassword(\''+phone+'\')">임시 비밀번호 발급</button>':'';
+ const suspendButton='<button type="button" class="btn light" onclick="setAdminMemberAccess(\''+phone+'\',\''+(status==='suspended'?'restore':'suspend')+'\')">'+(status==='suspended'?'이용 재개':'이용 정지')+'</button>';
+ const more='<details><summary>관리</summary><div class="admin-more">'+resetButton+'<button type="button" class="btn light" onclick="prepareAdminMember(\''+phone+'\',\''+(tier||'beginner')+'\')">회원권 선택</button>'+suspendButton+'</div></details>';
+ const deleteButton='<button type="button" class="btn danger" onclick="deleteAdminMember(\''+phone+'\')">삭제</button>';
+  const renewalRequested=!!m.renewal_requested;
+  const extensionCell=renewalRequested
+   ?(m.payment_completed&&period&&tier&&m.payment_request_id
+     ?'<button type="button" class="admin-renewal-requested" data-phone="'+phone+'" data-tier="'+tier+'" data-period="'+period+'" data-request-id="'+m.payment_request_id+'" onclick="approveAdminMember(this.dataset.phone,this.dataset.tier,this.dataset.period,this.dataset.requestId)">입금 확인·승인</button>'
+     :'<span class="admin-renewal-requested">입금 신청</span>')
+   :'<span class="sub">-</span>';
+  return '<tr><td class="admin-seq-cell">'+(adminMemberTotal-index)+'</td><td class="admin-status-cell">'+statusCell+'</td><td><b>'+escapeAdminText(phone)+'</b></td><td>'+tierName+'</td><td>'+money+'</td><td>'+depositor+'</td><td>'+start+'</td><td>'+expiry+'</td><td>'+extensionCell+'</td><td><div class="admin-row-actions">'+deleteButton+more+'</div></td></tr>';
+}
+async function approveAdminMember(phone,tier,period,requestId){
+ if(!adminAuthenticated)return;
+ const verifiedAmount=Number(window.prompt('은행 거래내역에서 확인한 실제 입금액을 원 단위로 입력하세요. 회원 신청 등급은 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'입니다.',''));
+ if(!Number.isSafeInteger(verifiedAmount)||verifiedAmount<=0)return;
+ if(!window.confirm('은행 거래내역의 입금자명과 실제 입금액을 확인하셨습니까? 신청한 회원권 등급을 기준으로 잔액을 적용합니다.'))return;
+ const box=document.getElementById('adminStatus');
+ if(box)box.textContent='실제 입금액 확인 및 잔액 적용 중...';
+ const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period,request_id:requestId,verified_amount:verifiedAmount});
+ if(error||!data?.success){if(box)box.textContent='처리 실패: '+(error?.message||data?.error||'처리 오류');return;}
+ if(data.insufficient){
+  if(box)box.textContent='입금 기록 완료 · 신청 회원권의 이용료에 부족하여 승인 대기 · 남은 잔액 '+Number(data.credit_balance).toLocaleString('ko-KR')+'원';
+ }else{
+  if(box)box.textContent='승인 완료 · '+data.applied_months+'개월 반영 · 잔액 '+Number(data.credit_balance).toLocaleString('ko-KR')+'원'+(data.scheduled_tier_change?' · 현재 기간 종료 후 신청 등급으로 변경됩니다.':'')+(data.expires_at?' · 만료일 '+new Date(data.expires_at).toLocaleDateString('ko-KR'):'');
+ }
+ await refreshAdminMembers();
+}
+async function deleteAdminMember(phone){
+ if(!adminAuthenticated)return;
+ if(!window.confirm('이 회원 계정을 완전히 삭제하시겠습니까? 삭제하면 로그인할 수 없으며 되돌릴 수 없습니다.'))return;
+ const box=document.getElementById('adminStatus');
+ if(box)box.textContent='회원 계정 삭제 중...';
+ const {data,error}=await callMemberAdmin({action:'delete',phone});
+ if(error||!data?.success){if(box)box.textContent='삭제 실패: '+(error?.message||data?.error||'처리 오류');return;}
+ if(box)box.textContent='회원 계정을 삭제했습니다.';
+ await refreshAdminMembers();
+}
+async function setAdminMemberAccess(phone,action){
+ if(!adminAuthenticated)return;
+ const label=action==='suspend'?'이용을 정지':'이용을 재개';
+ if(!window.confirm('이 회원의 '+label+'하시겠습니까?'))return;
+ const box=document.getElementById('adminStatus');
+ if(box)box.textContent=label+' 처리 중...';
+ const {data,error}=await callMemberAdmin({action,phone});
+ if(error||!data?.success){if(box)box.textContent=label+' 실패: '+(error?.message||data?.error||'처리 오류');return;}
+ if(box)box.textContent='회원 '+label+'했습니다.';
+ await refreshAdminMembers();
+}
+async function issueAdminTempPassword(phone){
+ if(!adminAuthenticated)return;
+ if(!window.confirm(phone+' 회원에게 임시 비밀번호를 발급하시겠습니까? 기존 비밀번호는 즉시 사용할 수 없게 됩니다.'))return;
+ const box=document.getElementById('adminStatus');
+ if(box)box.textContent='임시 비밀번호 발급 중...';
+ const {data,error}=await callMemberAdmin({action:'issue_temp_password',phone});
+ if(error||!data?.success){if(box)box.textContent='임시 비밀번호 발급 실패: '+(error?.message||data?.error||'처리 오류');return;}
+ if(box)box.textContent=phone+' 임시 비밀번호: '+data.temporary_password+' · 회원에게 안전하게 전달해 주세요. 다시 표시되지 않습니다.';
+ window.alert('임시 비밀번호가 발급되었습니다.\n회원: '+phone+'\n임시 비밀번호: '+data.temporary_password+'\n회원에게 안전하게 전달해 주세요.');
+ await refreshAdminMembers();
+}
+async function refreshAdminMembers(){
+ if(!adminAuthenticated){return;}
+ const box=document.getElementById('adminMembers');
+ if(!box)return;
+ box.textContent='회원 목록을 불러오는 중...';
+ try{
+  const {data,error}=await callMemberAdmin({action:'list'});
+  if(error){
+   let detail=error.message||'요청 처리에 실패했습니다.';
+   try{
+    const response=error.context;
+    if(response&&typeof response.clone==='function'){
+     const payload=await response.clone().json();
+     detail=payload?.error||payload?.message||detail;
+     if(payload?.code)detail+=' (코드: '+payload.code+')';
+   }
+   }catch(parseError){}
+   console.error('member-admin list invoke error:',error);
+   box.textContent='회원 목록 조회 실패: '+detail;
+   return;
+  }
+  if(!data?.members){box.textContent='회원 목록 조회 실패: '+(data?.error||'서버 응답에 회원 목록이 없습니다.');return;}
+  const members=data.members;
+  adminMemberTotal=members.length;
+  const count=document.getElementById('adminMemberCount');
+  const total=document.getElementById('adminPaymentTotal');
+  const approved=members.filter(m=>!!m.subscription);
+  const amountMap={east_month:5000,west_month:10000,south_month:50000,north_month:100000};
+  const paidTotal=approved.reduce((sum,m)=>{
+   const requestedTier=m.subscription?.tier||m.requested_tier||'';const p=({east:'east_month',west:'west_month',south:'south_month',north:'north_month'})[requestedTier]||m.requested_period||'';
+   return sum+(amountMap[p]||0);
+  },0);
+  if(count)count.textContent=members.length.toLocaleString('ko-KR')+'명';
+  if(total)total.textContent=paidTotal.toLocaleString('ko-KR')+'원';
+  if(!members.length){box.innerHTML='<div class="sub" style="padding:10px 0">가입 회원이 없습니다.</div>';return;}
+  box.innerHTML='<div class="admin-table-wrap"><table class="admin-members-table"><thead><tr><th>순번</th><th>승인</th><th>전화번호</th><th>회원등급</th><th>월 이용료</th><th>입금자명</th><th>시작일</th><th>만료일</th><th>연장</th><th>관리</th></tr></thead><tbody>'+members.map((m,i)=>adminMemberMarkup(m,i)).join('')+'</tbody></table></div>';
+ }catch(error){
+  console.error('member-admin list unexpected error:',error);
+  box.textContent='회원 목록 조회 실패: '+(error?.message||String(error));
+ }
+}
+async function checkAdminAccess(){
+ const isAdmin=currentMember?.app_metadata?.role==='admin';
+ setAdminVisible(isAdmin);
+ const tools=document.getElementById('adminTools');
+ if(tools)tools.classList.toggle('hidden',!isAdmin);
+ adminAuthenticated=isAdmin;
+ if(isAdmin)await refreshAdminMembers();
+}
+function formatMemberDate(value){return value?new Date(value).toLocaleDateString('ko-KR'):'-';}
+function getMembershipExpiryTime(value){
+ if(!value)return 0;
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return 0;
+ const kstDate=new Date(date.getTime()+9*60*60*1000);
+ return Date.UTC(kstDate.getUTCFullYear(),kstDate.getUTCMonth(),kstDate.getUTCDate(),0,0,0,0)-9*60*60*1000;
+}
+function updateMemberPeriodInfo(state){
+ const box=document.getElementById('memberPeriodInfo'),textBox=document.getElementById('memberPeriodText'),renewButton=document.getElementById('openRenewalPayment');
+ if(!box||!textBox)return;
+ const admin=currentMember?.app_metadata?.role==='admin';
+ if(!currentMember||admin){box.classList.add('hidden');return;}
+ if(!membershipAccessReady){box.classList.add('hidden');return;}
+ box.classList.remove('hidden');
+ if(!memberPeriodRecord){
+  textBox.textContent='입금 확인 후 이용할 수 있습니다.';
+  if(renewButton)renewButton.classList.add('hidden');
+  return;
+ }
+ const sub=memberPeriodRecord,tierName=({beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'}[sub.tier]||'회원');
+ const start=formatMemberDate(sub.starts_at),expiry=formatMemberDate(sub.expires_at);
+ const remaining=Math.ceil((getMembershipExpiryTime(sub.expires_at)-Date.now())/86400000);
+ const renewalRequested=!!currentMember?.user_metadata?.renewal_requested;
+ if(renewButton){
+  renewButton.textContent=renewalRequested?'연장 신청됨':'연장';
+  renewButton.classList.toggle('member-renewal-active',renewalRequested);
+ }
+ if(remaining<=0){
+  textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+' · 이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 다시 이용할 수 있습니다.';
+  if(renewButton)renewButton.classList.remove('hidden');
+ }else{
+  textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+' · 남은 기간 '+remaining+'일'+(remaining<=7?' · 이용기간 만료 7일 전입니다. 미리 입금하여 연장해 주세요.':'');
+  if(renewButton)renewButton.classList.toggle('hidden',remaining>7);
+ }
+}
+async function copyPaymentAccount(){
+ const account=document.getElementById('paymentAccountNumber')?.textContent?.trim();
+ const status=document.getElementById('paymentAccountCopyStatus');
+ if(!account)return;
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(account);}
+  else{
+   const temp=document.createElement('textarea');temp.value=account;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();
+   const copied=document.execCommand('copy');temp.remove();if(!copied)throw new Error('copy failed');
+  }
+
+ }catch(error){if(status)status.textContent='복사할 수 없습니다. 계좌번호를 길게 눌러 복사해 주세요.';}
+}
+function preparePaymentPanel(user){
+ const meta=user?.user_metadata||{};
+ const input=document.getElementById('paymentDepositorName');
+ const tierInput=document.getElementById('paymentRequestedTier');
+ const amountInput=document.getElementById('paymentDeclaredAmount');
+ const button=document.getElementById('savePaymentInfo');
+ const status=document.getElementById('paymentSaveStatus');
+ const aliases={beginner:'east',middle:'west',advanced:'south'};
+ const selected=aliases[meta.requested_tier]||meta.requested_tier||currentSubscription?.tier||memberPeriodRecord?.tier||'east';
+ if(tierInput&&['east','west','south','north'].includes(selected))tierInput.value=selected;
+ if(tierInput)tierInput.disabled=!memberPeriodRecord;
+ if(input)input.value=meta.payment_completed?(meta.depositor_name||''):'';
+ const fees={east:5000,west:10000,south:50000,north:100000};
+ if(amountInput)amountInput.value=String(fees[tierInput?.value||selected]||5000);
+ if(meta.payment_completed){
+  if(button)button.disabled=true;
+  if(status)status.textContent='입금 신청 접수됨 · 관리자가 실제 입금액을 확인하고 있습니다.';
+ }else{
+  if(button)button.disabled=false;
+  if(status)status.textContent='';
+ }
+}
+function scheduleMembershipExpiry(){
+ if(membershipExpiryTimer){clearTimeout(membershipExpiryTimer);membershipExpiryTimer=null;}
+ const expiresAt=getMembershipExpiryTime(currentSubscription?.expires_at);
+ if(!expiresAt||!Number.isFinite(expiresAt))return;
+ const checkExpiry=()=>{
+  if(!currentMember||!currentSubscription)return;
+  const remaining=expiresAt-Date.now();
+  if(remaining>0){
+   membershipExpiryTimer=setTimeout(checkExpiry,Math.min(remaining+1,86400000));
+   return;
+  }
+  membershipExpiryTimer=null;
+  currentSubscription=null;
+  membershipAccessReady=true;
+  membershipAccessError=false;
+  setMemberTabAccess();
+  // A tier change approved in advance becomes effective at the old expiry.
+  // Ask the server to promote the scheduled period before showing renewal.
+  supabaseClient.functions.invoke('member-auth',{body:{action:'check_session'}}).then(async result=>{
+   if(result.error)return;
+   const latest=await supabaseClient.auth.getUser();
+   if(latest.data?.user){await refreshMembershipAccess(latest.data.user);return;}
+   preparePaymentPanel(currentMember);
+   document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
+   updateMemberPeriodInfo('expired');
+   authMessage('이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 이용할 수 있습니다.','login');
+   openPanel('signup');
+  }).catch(error=>console.error('membership expiry refresh:',error));
+ };
+ membershipExpiryTimer=setTimeout(checkExpiry,Math.min(Math.max(1,expiresAt-Date.now()),86400000));
+}
+async function refreshMembershipAccess(user){
+ if(membershipExpiryTimer){clearTimeout(membershipExpiryTimer);membershipExpiryTimer=null;}
+ membershipAccessReady=false;currentSubscription=null;memberPeriodRecord=null;membershipAccessError=false;
+ setMemberTabAccess();
+ const requestedUserId=user?.id;
+ const {data:latestAuth,error:latestAuthError}=await supabaseClient.auth.getUser();
+ if(currentMember?.id!==requestedUserId)return;
+ if(latestAuthError||!latestAuth?.user){
+  membershipAccessReady=true;membershipAccessError=true;currentSubscription=null;
+  setMemberTabAccess();updateMemberPeriodInfo();
+  authMessage('회원 권한을 서버에서 확인하지 못했습니다. 다시 로그인해 주세요.','login');
+  openPanel('login');return;
+ }
+ user=latestAuth.user;currentMember=user;checkAdminAccess();
+ if(user.app_metadata?.role==='admin'){
+  currentSubscription={tier:'advanced',starts_at:'2000-01-01T00:00:00.000Z',expires_at:'2999-12-31T23:59:59.999Z'};
+  memberPeriodRecord=currentSubscription;membershipAccessReady=true;setAdminVisible(true);setMemberTabAccess();updateMemberPeriodInfo();
+  authMessage('운영자 로그인 완료 · 고급 및 관리자 기능을 이용할 수 있습니다.','login');return;
+ }
+ if(user.app_metadata?.member_plan_status==='suspended'){
+  membershipAccessReady=true;setMemberTabAccess();updateMemberPeriodInfo();
+  authMessage('회원 이용이 운영자에 의해 정지되었습니다.','login');openPanel('login');return;
+ }
+ if(user.app_metadata?.member_plan_status==='rejected'){
+  membershipAccessReady=true;setMemberTabAccess();updateMemberPeriodInfo();
+  authMessage('회원 신청이 반려되었습니다. 운영자에게 문의해 주세요.','login');openPanel('login');return;
+ }
+ if(!['approved','retained'].includes(user.app_metadata?.member_plan_status)){
+  membershipAccessReady=true;setMemberTabAccess();preparePaymentPanel(user);
+  document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
+  updateMemberPeriodInfo('pending');
+  authMessage('입금 확인 후 이용할 수 있습니다.','login');
+  authMessage('입금 확인 후 이용할 수 있습니다.','signup');
+  setMemberTabAccess();openPanel('signup');return;
+ }
+ const {data,error}=await supabaseClient.from('member_subscriptions').select('tier,starts_at,expires_at').eq('user_id',user.id).maybeSingle();
+ if(currentMember?.id!==user.id)return;
+ membershipAccessReady=true;
+ if(error){
+  membershipAccessError=true;setMemberTabAccess();updateMemberPeriodInfo();
+  authMessage('회원권 승인 상태를 확인하지 못했습니다. 잠시 후 다시 로그인해 주세요.','login');openPanel('login');return;
+ }
+ memberPeriodRecord=data||null;
+ const now=new Date();
+ currentSubscription=data&&new Date(data.starts_at)<=now&&getMembershipExpiryTime(data.expires_at)>now?data:null;
+ if(currentSubscription)scheduleMembershipExpiry();
+ if(currentSubscription){
+  const target=({beginner:'home',middle:'middle',advanced:'advanced',east:'home',west:'middle',south:'advanced',north:'special'})[currentSubscription.tier]||'home';
+  const remaining=Math.ceil((getMembershipExpiryTime(currentSubscription.expires_at)-now.getTime())/86400000);
+  const renewal=remaining<=7;
+  const panel=document.getElementById('paymentAfterSignup');
+  if(panel)panel.classList.toggle('hidden',!renewal);
+  if(renewal)preparePaymentPanel(user);
+  updateMemberPeriodInfo();
+  const notice='회원권 승인 완료 · '+({beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'}[currentSubscription.tier]||'회원')+' 이용이 가능합니다.';
+  authMessage(notice,'login');authMessage(notice,'signup');setMemberTabAccess();openPanel(target);
+ }else if(data&&getMembershipExpiryTime(data.expires_at)<=now){
+  preparePaymentPanel(user);document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
+  updateMemberPeriodInfo('expired');setMemberTabAccess();
+  authMessage('이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 이용할 수 있습니다.','login');
+  openPanel('signup');
+ }else{
+  preparePaymentPanel(user);document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
+  updateMemberPeriodInfo('pending');setMemberTabAccess();
+  authMessage('입금 확인 후 이용할 수 있습니다.','login');openPanel('signup');
+ }
+}
+function updateMemberUI(user){
+ currentMember=user;
+ const out=document.getElementById('authLogout');
+ if(out)out.style.display=user?'inline-flex':'none';
+ if(user){
+  const forceBox=document.getElementById('forcePasswordChange');
+  const mustChange=!!user.app_metadata?.must_change_password;
+  if(forceBox)forceBox.classList.toggle('hidden',!mustChange);
+  if(mustChange){
+   currentSubscription=null;memberPeriodRecord=null;membershipAccessReady=true;membershipAccessError=false;
+   document.body.classList.remove('membership-ready','admin-session');setAdminVisible(false);
+   updateMemberPeriodInfo();authMessage('임시 비밀번호로 로그인했습니다. 새 비밀번호를 설정해 주세요.','login');openPanel('login');return;
+  }
+  preparePaymentPanel(user);
+  authMessage('회원권 승인 상태를 확인하고 있습니다.','login');
+  refreshMembershipAccess(user);
+ }else{
+  if(membershipExpiryTimer){clearTimeout(membershipExpiryTimer);membershipExpiryTimer=null;}
+  currentSubscription=null;memberPeriodRecord=null;membershipAccessReady=false;membershipAccessError=false;
+  setMemberTabAccess();document.getElementById('paymentAfterSignup')?.classList.add('hidden');
+  updateMemberPeriodInfo();authMessage('휴대폰 번호와 비밀번호를 입력해 주세요.','signup');
+  authMessage('가입한 휴대폰 번호와 비밀번호를 입력해 주세요.','login');openPanel('home');
+ }
+ checkAdminAccess();
+}
+function updateSignupConsent(){const b=document.getElementById('authSignup');if(b){b.disabled=false;b.textContent='회원가입'}}
+document.getElementById('signupPlan')?.addEventListener('change',updateSignupConsent);
+async function callMemberAuth(action){
+ const mode=action==='signup'?'signup':'login';
+ if(action==='signup'&&!document.getElementById('signupPlan')?.value){authMessage('가입할 회원권을 먼저 선택해 주세요.','signup');updateSignupConsent();return}
+  if(action==='signup'&&['agreeTerms','agreePrivacy','agreePlan'].some(id=>!document.getElementById(id)?.checked)){authMessage('이용약관, 개인정보 수집·이용, 회원권 안내 항목을 각각 확인하고 체크해 주세요.','signup');return}
+ if(!supabaseClient){authMessage('Supabase 연결을 확인해 주세요.',mode);return}
+ const phoneParts=[document.getElementById(mode+'Phone1')?.value||'',document.getElementById(mode+'Phone2')?.value||''];
+ const phoneDigits='010'+phoneParts.join('');
+ if(phoneParts.some(v=>v.length!==4)){authMessage('휴대폰 번호 뒤 8자리를 모두 입력해 주세요. 각 칸에 4자리씩 입력해야 합니다.',mode);return}
+ const phone=normalizeKoreanPhone(phoneDigits);
+ const password=document.getElementById(mode+'Password').value;
+ if(!/^\+82\d{9,10}$/.test(phone)){authMessage('휴대폰 번호를 확인해 주세요. 예: 01012345678',mode);return}
+ if(password.length<8){authMessage('비밀번호는 8자 이상 입력해 주세요.',mode);return}
+ authMessage(action==='signup'?'회원가입 처리 중...':'로그인 중...',mode);
+ const selectedPlan=action==='signup'?document.getElementById('signupPlan').value:'';const [requestedTier,requestedPeriod]=selectedPlan?selectedPlan.split('_').reduce((a,v,i)=>{if(i===0)a[0]=v;else a[1]=(a[1]?a[1]+'_':'')+v;return a},['','']):['',''];const consent=action==='signup'?{terms:document.getElementById('agreeTerms')?.checked===true,privacy:document.getElementById('agreePrivacy')?.checked===true,membership:document.getElementById('agreePlan')?.checked===true}:undefined;const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action,phone,password,tier:requestedTier,period:selectedPlan,consent}});
+ if(error){
+  let detail=error.message||'요청 처리에 실패했습니다.';
+  try{
+    const response=error.context;
+    if(response&&typeof response.clone==='function'){
+      const payload=await response.clone().json();
+      detail=payload?.error||payload?.message||detail;
+    }
+  }catch(parseError){}
+  console.error('member-auth invoke error:',error);
+  authMessage((action==='signup'?'회원가입':'로그인')+' 실패: '+detail,mode);
+  return;
+}
+ if(data?.error){authMessage(data.error,mode);return}
+ if(!data?.access_token||!data?.refresh_token){authMessage('로그인 응답이 올바르지 않습니다. 엣지함수 배포 상태를 확인해 주세요.',mode);return}
+ const {data:sessionData,error:sessionError}=await supabaseClient.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+ if(sessionError){authMessage('로그인 세션 설정 실패: '+sessionError.message,mode);return}
+ if(action==='signup'&&selectedPlan){const {error:metaError}=await supabaseClient.auth.updateUser({data:{requested_tier:requestedTier,requested_period:selectedPlan}});if(metaError){authMessage('가입은 완료됐지만 선택한 회원권 정보 저장에 실패했습니다. 운영자에게 선택한 회원권을 알려 주세요.',mode);updateMemberUI(sessionData.user);return}}
+ const {data:latestAuth}=await supabaseClient.auth.getUser();updateMemberUI(latestAuth?.user||sessionData.user);
+ if(action==='signup'){$('paymentAfterSignup').classList.remove('hidden');$('login').classList.add('active');$('paymentAfterSignup').scrollIntoView({behavior:'smooth',block:'center'});}
+ if(action==='signup'){
+  $('paymentAfterSignup').classList.remove('hidden');
+  openPanel('signup');
+  $('paymentAfterSignup').scrollIntoView({behavior:'smooth',block:'center'});
+ }
+ const latestMeta=(latestAuth?.user||sessionData.user)?.app_metadata||{};
+ const isAdmin=latestMeta.role==='admin';
+ const approved=!!latestMeta.member_plan_activated;
+ authMessage(action==='signup'?'가입 후 아래 계좌로 이체해주시기 바랍니다.':isAdmin?'운영자 로그인 완료 · 고급 및 관리자 기능을 이용할 수 있습니다.':approved?'로그인 완료 · 회원권 승인됨':'입금 확인 후 이용할 수 있습니다.',mode);
+}
+async function memberSignup(){return callMemberAuth('signup')}
+async function memberLogin(){return callMemberAuth('login')}
+async function memberLogout(){if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)authMessage('로그아웃 실패: '+error.message)}}
+const $=id=>document.getElementById(id);
+['signup','login'].forEach(mode=>{const first=$(mode+'Phone1'),second=$(mode+'Phone2');[first,second].forEach(input=>input?.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,4);if(input===first&&input.value.length===4)second?.focus()}));first?.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!first.value)first.blur()});second?.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!second.value)first?.focus()})});
+$('authSignup').onclick=()=>{authMessage('회원가입 버튼을 눌렀습니다. 처리 중...','signup');memberSignup().catch(e=>authMessage('회원가입 처리 오류: '+(e?.message||String(e)),'signup'))};$('authLogin').onclick=memberLogin;$('authLogout').onclick=memberLogout;
+$('passwordResetRequest')?.addEventListener('click',async()=>{
+ const parts=[$('loginPhone1')?.value||'',$('loginPhone2')?.value||''],status=$('passwordResetStatus'),button=$('passwordResetRequest');
+ const showMessage=(message)=>{if(status){status.textContent=message;status.style.display='block';status.style.visibility='visible';status.style.minHeight='24px';}};
+ if(parts.some(v=>!/^\d{4}$/.test(v))){showMessage('로그인 화면에 휴대폰 번호 뒤 8자리를 먼저 입력해 주세요.');return;}
+ if(!supabaseClient){showMessage('Supabase 연결을 확인해 주세요.');return;}
+ button.disabled=true;showMessage('비밀번호 분실 신청 중...');
+ try{
+  const phone=normalizeKoreanPhone('010'+parts.join(''));
+  const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action:'reset_request',phone}});
+  if(error)throw error;
+  showMessage(data?.message||'신청이 접수되었습니다. 운영자가 가입 정보를 확인한 후 처리합니다.');
+ }catch(error){
+  showMessage('신청 실패: '+(error?.message||'잠시 후 다시 시도해 주세요.'));
+ }finally{button.disabled=false;}
+});
+$('saveNewMemberPassword')?.addEventListener('click',async()=>{
+ const p=$('newMemberPassword').value,confirm=$('confirmMemberPassword').value,status=$('forcePasswordStatus'),button=$('saveNewMemberPassword');
+ if(p.length<8){status.textContent='새 비밀번호는 8자 이상 입력해 주세요.';return;}
+ if(p!==confirm){status.textContent='새 비밀번호가 서로 다릅니다.';return;}
+ button.disabled=true;status.textContent='비밀번호 변경 중...';
+ const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action:'change_password',new_password:p}});
+ button.disabled=false;
+ if(error||!data?.success){status.textContent='변경 실패: '+(error?.message||data?.error||'다시 시도해 주세요.');return;}
+ await supabaseClient.auth.signOut();
+ $('loginPassword').value='';$('newMemberPassword').value='';$('confirmMemberPassword').value='';
+ $('forcePasswordChange').classList.add('hidden');
+ status.textContent='비밀번호 변경 완료. 새 비밀번호로 다시 로그인해 주세요.';
+ authMessage('비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.','login');
+});
+
+$('paymentRequestedTier')?.addEventListener('change',()=>{
+ const fees={east:5000,west:10000,south:50000,north:100000};
+ const amount=$('paymentDeclaredAmount');
+ if(amount)amount.value=String(fees[$('paymentRequestedTier').value]||5000);
+});
+$('savePaymentInfo')?.addEventListener('click',async()=>{
+ const status=$('paymentSaveStatus');
+ const depositor=String($('paymentDepositorName')?.value||'').trim();
+ const tier=String($('paymentRequestedTier')?.value||'');
+ const amount=Number($('paymentDeclaredAmount')?.value);
+ if(!['east','west','south','north'].includes(tier)){status.textContent='신청할 회원권을 선택해 주세요.';return}
+ if(!Number.isSafeInteger(amount)||amount<1){status.textContent='실제 이체한 금액을 원 단위로 입력해 주세요.';return}
+ if(!depositor){status.textContent='입금자명을 입력해 주세요.';return}
+ if(!supabaseClient||!currentMember){status.textContent='로그인 상태를 확인해 주세요.';return}
+ const button=$('savePaymentInfo');button.disabled=true;status.textContent='입금 신청을 저장하는 중...';
+ const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{
+  action:'submit_payment',tier,period:tier+'_month',declared_amount:amount,depositor_name:depositor
+ }});
+ if(error||!data?.success){
+  button.disabled=false;
+  status.textContent='신청 실패: '+(error?.message||data?.error||'다시 시도해 주세요.');
+  return;
+ }
+ status.textContent='입금 신청 접수 완료 · 관리자가 실제 입금액을 확인한 뒤 신청한 회원권 기준으로 승인합니다.';
+ button.disabled=true;
+});
+async function requestMemberRenewal(){
+ const subscription=currentSubscription||memberPeriodRecord;
+ if(!supabaseClient||!currentMember||!subscription)return;
+ const button=$('openRenewalPayment');
+ const aliases={beginner:'east',middle:'west',advanced:'south'};
+ const tier=aliases[subscription.tier]||subscription.tier;
+ if(!['east','west','south','north'].includes(tier)){alert('회원 구역을 확인할 수 없어 연장 신청을 중단했습니다. 관리자에게 문의해 주세요.');return}
+ preparePaymentPanel(currentMember);
+ const tierInput=$('paymentRequestedTier');
+ if(tierInput){tierInput.disabled=false;tierInput.value=tier;}
+ const fees={east:5000,west:10000,south:50000,north:100000};
+ if($('paymentDeclaredAmount'))$('paymentDeclaredAmount').value=String(fees[tier]);
+ if(button){button.textContent='연장 신청';button.classList.remove('member-renewal-active');button.disabled=false;}
+ $('paymentAfterSignup')?.classList.remove('hidden');
+ openPanel('signup');
+ $('paymentAfterSignup')?.scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('openRenewalPayment')?.addEventListener('click',requestMemberRenewal);
+initMemberAuth();
+$('adminRefresh')?.addEventListener('click',refreshAdminMembers);
+$('adminAssign')?.addEventListener('click',async()=>{
+ const phone=$('adminPhone').value;
+ const tier=$('adminTier').value;
+ const period=$('adminPeriod').value;
+ const verifiedAmount=Number(window.prompt('은행 거래내역에서 확인한 실제 입금액을 원 단위로 입력하세요.',''));
+ if(!Number.isSafeInteger(verifiedAmount)||verifiedAmount<=0)return;
+ if(!window.confirm('회원이 신청한 회원권이 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'와 일치하고, 실제 입금액을 확인하셨습니까?'))return;
+ $('adminStatus').textContent='입금 확인 및 회원권 잔액 적용 중...';
+ const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period,verified_amount:verifiedAmount});
+ if(error||!data?.success){$('adminStatus').textContent='실패: '+(error?.message||data?.error||'저장 오류');return;}
+ $('adminStatus').textContent=data.insufficient?'입금 기록 완료 · 부족 잔액 '+Number(data.credit_balance).toLocaleString('ko-KR')+'원 · 추가 입금 대기':'승인 완료 · '+data.applied_months+'개월 · 잔액 '+Number(data.credit_balance).toLocaleString('ko-KR')+'원'+(data.scheduled_tier_change?' · 현재 기간 종료 후 등급 변경':'');
+ await refreshAdminMembers();
+});
+$('adminRefresh')?.addEventListener('click',refreshAdminMembers);
+$('adminTier')?.addEventListener('change',()=>{
+ const tier=$('adminTier').value, period=$('adminPeriod');
+ period.value=({east:'east_month',west:'west_month',south:'south_month',north:'north_month'})[tier]||'east_month';
+});
+$('adminPeriod')?.addEventListener('change',()=>{
+ const p=$('adminPeriod').value;
+ $('adminTier').value=({beginner_month:'beginner',middle_year:'middle',advanced_year:'advanced',east_month:'east',west_month:'west',south_month:'south',north_month:'north'})[p]||'east';
+});
+function openPanel(name){
+ if(window.GOLD_LOTTO_PREVIEW){
+  const valid=['home','middle','advanced','special','me','central','admin','signup','login'];
+  if(!valid.includes(name))name='home';
+  authMode=name==='login'?'login':'signup';
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));
+  document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));
+  if(name==='central')showPreviewCentral();
+  if(name==='admin')showPreviewAdmin();
+  return;
+ }
+ const isAdmin=currentMember?.app_metadata?.role==='admin';
+ const district=membershipDistrict();
+ const allowedTab=({east:'home',west:'middle',south:'advanced',north:'special'})[district]||'';
+ const tierDepth=({east:1,west:2,south:3,north:4})[district]||0;
+ if(!isAdmin&&['home','middle','advanced','special'].includes(name)&&name!==allowedTab){
+  name=allowedTab|| (currentMember?'login':'signup');
+ }
+ if(name==='me'&&!isAdmin){
+  authMessage('나 메뉴는 관리자만 이용할 수 있습니다.','login');
+  name=currentMember?'login':'signup';
+ }
+ if(name==='admin'&&!isAdmin)name=currentMember?'login':'signup';
+ if(name==='central'&&!isAdmin&&!district)name=currentMember?'login':'signup';
+ authMode=name==='login'?'login':'signup';
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+ document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));
+ if(!isAdmin&&tierDepth&&['home','middle','advanced','special'].includes(name)){
+  const order=['home','middle','advanced','special'];
+  order.forEach((panel,index)=>{
+   const section=document.getElementById(panel);
+   if(section)section.classList.toggle('active',index<tierDepth);
+  });
+ }
+ document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));
+ if(name==='central')loadCentralBatches();
+}
+document.querySelectorAll('.tab,.auth-top-btn').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.tab)));
+const palace=n=>(n-1)%9+1;
+const ranges=[[1,9],[10,19],[20,29],[30,39],[40,45]];
+const color=n=>n<=10?'b1':n<=20?'b2':n<=30?'b3':n<=40?'b4':'b5';
+let data=load(), fixed=[], excluded=[], generated=[];
+data.myNumbers=validMyNumberSets(data.myNumbers);
+data.basicSaved=Array.isArray(data.basicSaved)?data.basicSaved:[];
+if(!data.draws.some(d=>d.round===1253))data.draws.push({round:1253,nums:[6,12,16,20,32,41],bonus:18,date:'20261205'});
+function validMyNumberSets(value){if(!Array.isArray(value))return [];if(value.length===6&&value.every(n=>Number.isInteger(n)&&n>=1&&n<=45))return [[...value].sort((a,b)=>a-b)];return value.filter(set=>Array.isArray(set)&&set.length===6&&set.every(n=>Number.isInteger(n)&&n>=1&&n<=45)).map(set=>[...set].sort((a,b)=>a-b))}
+function readStoredJSON(key,fallback){try{const raw=localStorage.getItem(key);if(!raw)return fallback;return JSON.parse(raw)}catch(e){return fallback}}
+function load(){let base=readStoredJSON('goldLottoData',{draws:[],saved:[]});if(!base||typeof base!=='object'||Array.isArray(base))base={};if(!Array.isArray(base.draws))base.draws=[];if(!Array.isArray(base.saved))base.saved=[];if(!Array.isArray(base.basicSaved))base.basicSaved=[];const dedicated=validMyNumberSets(readStoredJSON('goldLottoMyNumbers',[]));const legacy=validMyNumberSets(base.myNumbers);const merged=[...dedicated,...legacy.filter(set=>!dedicated.some(saved=>saved.length===6&&saved.every((n,i)=>n===set[i])))];base.myNumbers=merged;try{localStorage.setItem('goldLottoMyNumbers',JSON.stringify(merged))}catch(e){}return base}
+function persist(){try{const manual=validMyNumberSets(data.myNumbers);localStorage.setItem('goldLottoMyNumbers',JSON.stringify(manual));const verify=validMyNumberSets(readStoredJSON('goldLottoMyNumbers',[]));if(JSON.stringify(verify)!==JSON.stringify(manual))throw new Error('manual storage verification failed');data.myNumbers=manual;localStorage.setItem('goldLottoData',JSON.stringify(data));renderAll()}catch(e){alert('저장 확인에 실패했습니다. 기존 수동 번호는 별도 저장본에 보존되도록 처리했습니다. 휴대폰 브라우저의 비공개 모드를 끄고 다시 시도해 주세요.')}}
+window.addEventListener('pagehide',()=>{try{localStorage.setItem('goldLottoMyNumbers',JSON.stringify(validMyNumberSets(data.myNumbers)))}catch(e){}});
+function sortedDraws(){return [...data.draws].sort((a,b)=>b.round-a.round)}
+function balls(nums,opts={}){return nums.map(n=>`<span class="ball ${color(n)} ${opts.fixed?.includes(n)?'fixed':''} ${opts.excluded?.includes(n)?'excluded':''} ${opts.consecutive?.includes(n)?'consecutive':''}">${n}</span>`).join('')}
+function drawInput(){const round=+$('round').value, nums=$('winning').value.split(/[,\s]+/).map(Number).filter(n=>n>=1&&n<=45), bonus=+$('bonus').value;if(!Number.isInteger(round)||round<1)return alert('회차를 입력하세요.');if(nums.length!==6||new Set(nums).size!==6)return alert('중복 없이 당첨번호 6개를 입력하세요.');if(bonus<1||bonus>45||nums.includes(bonus))return alert('보너스 번호를 확인하세요.');data.draws=data.draws.filter(d=>d.round!==round);data.draws.push({round,nums:nums.sort((a,b)=>a-b),bonus});persist();$('winning').value='';$('bonus').value='';}
+function renderPalace(){const ds=sortedDraws().slice(0,Number($('palaceWindow')?.value||10));const freq=Array(46).fill(0);ds.forEach(d=>d.nums.forEach(n=>freq[n]++));const max=Math.max(1,...freq);const order=[6,7,2,1,5,9,8,3,4];$('palaceStats').innerHTML=order.map(p=>{const nums=[p,p+9,p+18,p+27,p+36].filter(n=>n<=45);const total=nums.reduce((sum,n)=>sum+freq[n],0);return `<div class="stat" style="display:block;padding:10px 8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px"><b style="font-size:17px">${p}궁</b><span class="sub">${total}회 출현</span></div><div style="display:flex;align-items:flex-end;justify-content:space-around;gap:5px;height:92px">${nums.map(n=>`<div style="flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:11px;color:#16a34a;font-weight:800;margin-bottom:3px">${freq[n]}</span><div style="width:70%;max-width:22px;height:${freq[n]===0?2:Math.max(5,freq[n]/max*58)}px;background:#16a34a;border-radius:5px 5px 0 0"></div><span style="font-size:12px;font-weight:800;color:#2454c5;margin-top:4px">${n}</span></div>`).join('')}</div></div>`}).join('')}
+function renderWeeklyPalace(){const el=$('weeklyPalaceStats');if(!el)return;const ds=sortedDraws().slice(0,10);if(!ds.length){el.textContent='당첨번호를 입력하면 분석합니다.';return}const order=[6,7,2,1,5,9,8,3,4];el.innerHTML='<div style="width:100%;max-width:100%;overflow:hidden"><table class="table" style="width:100%;min-width:0;table-layout:fixed;font-size:10px"><thead><tr><th style="padding:5px 1px">회차</th>'+order.map(p=>'<th style="padding:5px 1px">'+p+'궁</th>').join('')+'</tr></thead><tbody>'+ds.map(d=>{const counts=Array(9).fill(0);d.nums.forEach(n=>{const p=palace(n);if(p>=1&&p<=9)counts[p-1]++});return '<tr><td style="padding:5px 1px"><b>'+d.round+'회</b></td>'+order.map(p=>'<td style="padding:5px 1px;font-size:13px;font-weight:850;color:'+(counts[p-1]>=3?'#e53935':counts[p-1]===2?'#16a34a':counts[p-1]?'#2454c5':'#9aa3b5')+'">'+counts[p-1]+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+function dateText(v){if(!v)return '날짜 미등록';const t=String(v).replace(/[^0-9]/g,'');return t.length===8?`${t.slice(0,4)}.${t.slice(4,6)}.${t.slice(6,8)}`:v}
+function recentComboBalls(nums){let out='',i=0;while(i<nums.length){let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;let group=nums.slice(i,j+1).map(n=>`<span class="ball ${color(n)}" data-num="${n}">${n}</span>`).join('');out+=j>i?`<span class="run-group">${group}</span>`:group;i=j+1}return out}
+function renderRecentSumGraph(){const el=$('recentSumGraph');if(!el)return;const ds=sortedDraws().slice(0,10);if(!ds.length){el.textContent='당첨번호를 입력하면 합계 그래프를 표시합니다.';return}const sums=ds.map(d=>d.nums.reduce((a,n)=>a+n,0));const max=Math.max(180,Math.ceil(Math.max(...sums)/20)*20),w=340,h=214,left=48,right=6,top=28,bottom=50,plotH=h-top-bottom,plotW=w-left-right,slot=plotW/ds.length,barW=Math.min(19,slot*0.58);const grid=[50,100,150,200].filter(v=>v<=max);el.innerHTML='<div style="width:100%;overflow:hidden"><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="최근 '+ds.length+'회 당첨번호 합계 막대그래프" style="display:block;width:100%;height:auto;font-family:inherit">'+'<text x="'+(left-5)+'" y="'+(h-30)+'" text-anchor="end" font-size="9" font-weight="700" fill="#68738a">회차</text><text x="'+(left-5)+'" y="'+(h-8)+'" text-anchor="end" font-size="9" font-weight="700" fill="#2454c5">시작수</text>'+grid.map(v=>{const y=top+plotH-v/max*plotH;return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="#e5e9f0" stroke-width="1"/><text x="'+(left-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="9" fill="#7b8494">'+v+'</text>'}).join('')+ds.map((d,i)=>{const x=left+i*slot+(slot-barW)/2,y=top+plotH-sums[i]/max*plotH;return '<rect x="'+x+'" y="'+y+'" width="'+barW+'" height="'+(top+plotH-y)+'" rx="3" fill="'+(Math.min(...d.nums)>=20?'#e53935':Math.min(...d.nums)>=10?'#2454c5':'#d6a52d')+'"/><text x="'+(x+barW/2)+'" y="'+(y-8)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#293449">'+sums[i]+'</text><text x="'+(x+barW/2)+'" y="'+(h-30)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#68738a">'+d.round+'</text><text x="'+(x+barW/2)+'" y="'+(h-8)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+(Math.min(...d.nums)>=20?'#e53935':Math.min(...d.nums)>=10?'#2454c5':'#d6a52d')+'">'+Math.min(...d.nums)+'</text>'}).join('')+'</svg></div>'}
+function renderRecent(){const ds=sortedDraws().slice(0,10);$('recentDraws').innerHTML=ds.length?`<div class="recent-wrap">${ds.map(d=>{const odd=d.nums.filter(n=>n%2===1).length,even=d.nums.length-odd;return `<div class="draw recent-row" data-round="${d.round}"><div class="drawhead"><strong>${d.round}회</strong><span class="drawdate">${dateText(d.date)}</span></div><div class="drawbottom"><div class="balls">${recentComboBalls(d.nums)}<span class="bonusmark">+${d.bonus}</span></div><strong style="font-size:22px;color:#2454c5;white-space:nowrap;line-height:1">${odd}:${even}</strong></div></div>`}).join('')}<svg class="recent-links" aria-hidden="true"></svg></div>`:'아직 입력된 회차가 없습니다.';if(ds.length)requestAnimationFrame(renderRecentLinks)}
+function renderRecentLinks(){const wrap=$('recentDraws').querySelector('.recent-wrap');if(!wrap)return;const svg=wrap.querySelector('.recent-links'),rect=wrap.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${rect.width} ${rect.height}`);svg.innerHTML='';const rows=[...wrap.querySelectorAll('.recent-row')];for(let i=0;i<rows.length-1;i++){const older=new Set([...rows[i+1].querySelectorAll('[data-num]')].map(el=>el.dataset.num));rows[i].querySelectorAll('[data-num]').forEach(el=>{if(!older.has(el.dataset.num))return;const next=rows[i+1].querySelector(`[data-num="${el.dataset.num}"]`);const a=el.getBoundingClientRect(),b=next.getBoundingClientRect();const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',a.left+a.width/2-rect.left);line.setAttribute('y1',a.top+a.height/2-rect.top);line.setAttribute('x2',b.left+b.width/2-rect.left);line.setAttribute('y2',b.top+b.height/2-rect.top);svg.appendChild(line)})}}
+function renderFreq(){const windowSize=Number($('freqWindow')?.value||10),ds=sortedDraws().slice(0,windowSize),freq=Array(46).fill(0);ds.forEach(d=>d.nums.forEach(n=>freq[n]++));const max=Math.max(1,...freq);$('freqStats').innerHTML=ds.length?`<div class="sub">최근 ${ds.length}회 · 출현 횟수</div><div class="numbers" style="margin-top:10px">${Array.from({length:45},(_,i)=>i+1).map(n=>`<div style="text-align:center"><span class="ball small ${color(n)}">${n}</span><div class="sub" style="margin-top:3px">${freq[n]}회</div><div class="bar" style="margin-top:3px"><i style="width:${freq[n]/max*100}%"></i></div></div>`).join('')}</div>`:'당첨번호를 입력하면 분석합니다.'}
+function renderExtra(){const ds=sortedDraws().slice(0,10);if(!ds.length){$('extraStats').textContent='당첨번호를 입력하면 최근 10주 끝수 출현을 보여드립니다.';return}const totals=Array(10).fill(0);const rows=ds.map(d=>{const counts=Array(10).fill(0);d.nums.forEach(n=>{counts[n%10]++;totals[n%10]++});return `<tr><th>${d.round}회</th>${counts.map(v=>`<td style="font-size:15px;font-weight:${v===2||v===3?'900':'inherit'};color:${v===2?'#16a34a':v>=3?'#dc2626':'inherit'}">${v||'·'}</td>`).join('')}</tr>`}).join('');$('extraStats').innerHTML=`<p class="sub">최근 ${ds.length}주 · 당첨번호 6개 기준 · 보너스 제외</p><div style="overflow-x:auto"><table class="table"><tr><th>회차</th>${totals.map((_,i)=>`<th>${i}끝</th>`).join('')}</tr>${rows}<tr><th>합계</th>${totals.map(v=>`<td><b>${v}</b></td>`).join('')}</tr></table></div><p class="sub">각 회차별 0~9 끝수 출현 횟수와 최근 ${ds.length}주 누적 합계입니다.</p>`}
+function renderBands(){const windowSize=Number($('bandWindow')?.value||30),includeBonus=$('bandBonusMode')?.value==='include',ds=sortedDraws().slice(0,windowSize);if(!ds.length){$('bandStats').textContent='당첨번호를 입력하면 번대별 출현 횟수를 분석합니다.';return}const bands=[['단번대',1,9],['10번대',10,19],['20번대',20,29],['30번대',30,39],['40번대',40,45]];const freq=Array(46).fill(0);ds.forEach(d=>{d.nums.forEach(n=>freq[n]++);if(includeBonus&&d.bonus)freq[d.bonus]++});const max=Math.max(1,...freq);$('bandStats').innerHTML=`<p class="sub">최근 ${ds.length}회 · ${includeBonus?'보너스 포함':'보너스 제외'} · 출현 횟수</p><div style="overflow-x:auto"><table class="table" style="width:100%;min-width:0;table-layout:fixed;text-align:center;border-collapse:collapse"><thead><tr><th style="text-align:left;white-space:nowrap;color:#2563eb">번대</th>${Array.from({length:10},(_,i)=>`<th style="color:#2563eb">${i}끝</th>`).join('')}</tr></thead><tbody>${bands.map(([name,start,end])=>`<tr><th style="text-align:left;white-space:nowrap;color:#2563eb">${name}</th>${Array.from({length:10},(_,i)=>{const n=Array.from({length:end-start+1},(_,j)=>start+j).find(v=>v%10===i);if(!n)return '<td style="min-width:0;padding:5px 1px;color:#aab0ba;font-size:10px">·</td>';const h=freq[n]===0?2:Math.max(4,freq[n]/max*38);return `<td style="min-width:0;padding:5px 1px;vertical-align:bottom"><div style="height:13px;font-size:10px;line-height:13px;font-weight:800;color:#16a34a">${freq[n]}</div><div style="height:40px;display:flex;align-items:flex-end;justify-content:center"><div style="width:55%;max-width:16px;height:${h}px;background:#16a34a;border-radius:4px 4px 0 0"></div></div><div style="font-size:13px;line-height:16px;font-weight:900;color:#000000">${n}</div></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
+function renderYearBandDistribution(){const el=$('yearBandStats');if(!el)return;const byYear=new Map();sortedDraws().forEach(d=>{const raw=String(d.date||'').replace(/[^0-9]/g,'');const year=Number(raw.slice(0,4));if(!Number.isInteger(year)||year<2004||year>2100||!Array.isArray(d.nums)||d.nums.length!==6)return;if(!byYear.has(year))byYear.set(year,{draws:0,counts:[0,0,0,0,0]});const row=byYear.get(year);row.draws++;d.nums.forEach(n=>{if(!Number.isFinite(n)||n<1||n>45)return;const idx=n<=9?0:n<=19?1:n<=29?2:n<=39?3:4;row.counts[idx]++})});const years=[...byYear.keys()].sort((a,b)=>b-a);if(!years.length){el.innerHTML='연도별 그래프를 표시할 당첨번호 데이터가 없습니다. 나 메뉴에서 전체 당첨번호를 동기화해 주세요.';return}const bandDefs=[['단번대 1~9','#eab308'],['10번대 10~19','#3b82f6'],['20번대 20~29','#ef4444'],['30번대 30~39','#8b5cf6'],['40번대 40~45','#16a34a']];const bands=bandDefs;const cells=years.flatMap(y=>{const r=byYear.get(y),total=r.counts.reduce((a,b)=>a+b,0);return bands.map(([name])=>total?r.counts[bandDefs.findIndex(x=>x[0]===name)]/total*100:0)});const maxValue=Math.max(1,...cells),scale=Math.ceil(maxValue/10)*10;el.innerHTML='<div style="overflow-x:auto"><table style="width:100%;min-width:620px;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr><th style="position:sticky;left:0;background:var(--card,#fff);padding:8px 6px;text-align:left">연도</th>'+bands.map(([name,color])=>'<th style="padding:8px 5px;white-space:nowrap;color:'+color+'">'+name+'</th>').join('')+'</tr></thead><tbody>'+years.map(year=>{const row=byYear.get(year),total=row.counts.reduce((a,b)=>a+b,0);return '<tr style="border-top:1px solid #dfe3ea"><th style="position:sticky;left:0;background:var(--card,#fff);padding:7px 6px;text-align:left;white-space:nowrap">'+year+'년</th>'+bands.map(([name,color])=>{const count=row.counts[bandDefs.findIndex(x=>x[0]===name)],pct=total?count/total*100:0;return '<td title="'+name+' · '+count+'개 · '+pct.toFixed(1)+'%" style="padding:6px 5px;min-width:90px"><div style="height:7px;background:#e9edf2;border-radius:5px;overflow:hidden;margin-bottom:4px"><div style="height:100%;width:'+(pct/scale*100)+'%;background:'+color+';border-radius:5px"></div></div><span style="font-variant-numeric:tabular-nums">'+pct.toFixed(1)+'%</span></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div><p class="sub" style="margin:7px 0 0">연도는 세로 행, 번대는 가로 열로 배치했습니다. 각 칸은 해당 연도 당첨번호 6개 중 해당 번대가 차지하는 비율이며, 모든 막대는 같은 0% 시작선과 공통 눈금('+scale+'%)을 사용합니다. 보너스 번호는 제외하고, 최신 연도부터 표시합니다.</p>'}
+function renderDrawManage(){$('drawManage').innerHTML=sortedDraws().map(d=>`<div class="draw"><div class="drawhead"><strong>${d.round}회</strong><span class="drawdate">${dateText(d.date)}</span></div><div class="drawbottom"><div class="balls">${balls(d.nums)}<span class="bonusmark">+${d.bonus}</span></div></div></div>`).join('')||'저장된 회차가 없습니다.'}
+function deleteDraw(r){if(confirm(r+'회 데이터를 삭제할까요?')){data.draws=data.draws.filter(d=>d.round!==r);persist()}}
+function pickUI(){$('fixedCount').textContent=fixed.length;$('excludeCount').textContent=excluded.length;$('fixedPick').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>`<button class="pick ${fixed.includes(n)?'fixedpick':''}" ${excluded.includes(n)?'disabled title="제외수로 선택된 번호"':''} onclick="togglePick('fixed',${n})">${n}</button>`).join('');$('excludePick').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>`<button class="pick ${excluded.includes(n)?'off':''}" ${fixed.includes(n)?'disabled title="고정수로 선택된 번호"':''} onclick="togglePick('excluded',${n})">${n}</button>`).join('')}
+function togglePick(k,n){if(k==='fixed'){if(fixed.includes(n))fixed=fixed.filter(x=>x!==n);else{fixed.push(n);excluded=excluded.filter(x=>x!==n)}}else if(k==='excluded'){if(excluded.includes(n))excluded=excluded.filter(x=>x!==n);else{excluded.push(n);fixed=fixed.filter(x=>x!==n)}}pickUI()}
+function hasThree(nums){return nums.some((n,i)=>i<4&&nums[i+1]===n+1&&nums[i+2]===n+2)}
+function makeOne(){
+let pool=Array.from({length:45},(_,i)=>i+1).filter(n=>!excluded.includes(n)&&!fixed.includes(n));
+if(fixed.length>6||fixed.length+Math.min(pool.length,6-fixed.length)<6||fixed.some(n=>excluded.includes(n)))return null;
+let code=String($('distCode').value||'').replace(/\s/g,''),counts=code?Array.from(code,ch=>Number(ch)):null;
+if(code&&(counts.length!==5||counts.some(n=>!Number.isInteger(n)||n<0||n>6)||counts.reduce((a,b)=>a+b,0)!==6))return 'CODE';
+let carryValue=$('carryCount').value,pairValue=$('pairEnd').value,pairValue2=$('pairEnd2').value,singleValue=$('singleEnd').value,plusDiffValues=['plusDiff1','plusDiff2','plusDiff3'].map(id=>$(id).value).filter(v=>v!=='').map(Number);
+let latest=sortedDraws()[0],previousNums=latest?.nums||[];
+if(carryValue!==''&&!latest)return 'NODRAW';
+let requiredCarry=carryValue===''?null:+carryValue, pairEnd=pairValue===''?null:+pairValue, pairEnd2=pairValue2===''?null:+pairValue2, singleEnd=singleValue===''?null:+singleValue;
+for(let attempt=0;attempt<20000;attempt++){
+let candidate=[...fixed];
+if(counts){
+for(let i=0;i<5;i++){
+let count=counts[i],avail=pool.filter(n=>n>=ranges[i][0]&&n<=ranges[i][1]),already=fixed.filter(n=>n>=ranges[i][0]&&n<=ranges[i][1]).length;
+count-=already;if(count<0||count>avail.length)return 'IMPOSSIBLE';
+candidate.push(...shuffle(avail).slice(0,count));
+}
+if(candidate.length!==6)return 'IMPOSSIBLE';
+}else candidate.push(...shuffle(pool).slice(0,6-fixed.length));
+candidate=[...new Set(candidate)].sort((a,b)=>a-b);
+if(candidate.length!==6)continue;
+if(requiredCarry!==null&&candidate.filter(n=>previousNums.includes(n)).length!==requiredCarry)continue;
+if(pairEnd!==null&&candidate.filter(n=>n%10===pairEnd).length!==1)continue;if(pairEnd2!==null&&candidate.filter(n=>n%10===pairEnd2).length!==2)continue;if(singleEnd!==null&&candidate.filter(n=>n%10===singleEnd).length!==3)continue;if(plusDiffValues.some(diff=>!candidate.some((n,i)=>i<5&&candidate[i+1]-n===diff)))continue;
+return candidate;
+}
+return 'IMPOSSIBLE';
+}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function consecutive(nums){return nums.filter((n,i)=>i<5&&nums[i+1]===n+1).flatMap(n=>[n,n+1])}
+function comboBalls(nums,fixedNums=[],plusDiffs=[],carryNums=[]){let out='',i=0,usedPlus=new Set();if(!Array.isArray(plusDiffs))plusDiffs=plusDiffs===null?[]:[plusDiffs];while(i<nums.length){let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;let group='';for(let k=i;k<=j;k++){let n=nums[k],diff=k<nums.length-1?nums[k+1]-n:null,isPlus=diff!==null&&plusDiffs.includes(diff)&&!usedPlus.has(diff);group+='<span class="ball '+color(n)+' '+(fixedNums.includes(n)?'fixed':'')+(isPlus?' plus-target':'')+(carryNums.includes(n)?' carry-target':'')+'">'+n+'</span>';if(isPlus)usedPlus.add(diff)}out+=j>i?'<span class="run-group">'+group+'</span>':group;i=j+1}return out}
+function renderGenerated(){const latestDraw=sortedDraws()[0];const endDigits=[$('pairEnd').value,$('pairEnd2').value,$('singleEnd').value].filter(v=>v!=='').map(Number);$('generated').innerHTML=generated.length?generated.map((nums,i)=>{let carryNums=latestDraw?nums.filter(n=>latestDraw.nums.includes(n)):[];let plusDiffs=['plusDiff1','plusDiff2','plusDiff3'].map(id=>$(id).value).filter(v=>v!=='').map(Number);let balls=comboBalls(nums,fixed,plusDiffs,carryNums);balls=balls.replace(/<span class="ball ([^"]*)">([0-9]+)<\/span>/g,(m,cls,num)=>{let digit=Number(num)%10;if($('singleEnd').value!==''&&digit===Number($('singleEnd').value))return '<span class="ball '+cls+' triple-end-target">'+num+'</span>';return [$('pairEnd').value,$('pairEnd2').value].some(v=>v!==''&&digit===Number(v))?'<span class="ball '+cls+' end-target">'+num+'</span>':m});return '<div class="resultset"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="balls" style="flex:1;min-width:0">'+balls+'</div><button class="btn danger" style="padding:7px 10px;flex-shrink:0" onclick="deleteGenerated('+i+')">삭제</button></div></div>'}).join(''):'생성된 조합이 없습니다.'}
+function deleteGenerated(i){generated.splice(i,1);renderGenerated()}
+function generate(){let count=+$('setCount').value;generated=[];for(let i=0;i<count;i++){let x=makeOne();if(x==='CODE')return alert('분포 코드는 숫자 5자리, 합계 6으로 입력하세요.');if(x==='NODRAW')return alert('이월수를 선택하려면 최신 당첨번호를 먼저 입력하세요.');if(x==='IMPOSSIBLE')return alert('현재 고정/제외 번호와 선택한 분포·이월수·끝수 조건으로 조합을 만들 수 없습니다.');if(!x)return alert('고정 번호는 최대 6개이며 제외 번호를 확인하세요.');generated.push(x)}renderGenerated()}
+function saveOne(i){data.saved.unshift({nums:generated[i],created:new Date().toISOString()});persist()}
+async function saveAll(){if(!generated.length)return alert('먼저 조합을 생성하세요.');if(!await saveCentralGames(generated,'생성 조합','west_standard_combination'))return;generated.forEach(nums=>data.saved.unshift({nums,created:new Date().toISOString()}));persist();}
+function printSaved(){if(!data.saved.length)return alert('저장된 조합이 없습니다.');window.print()}
+function printBasicSaved(){if(!data.basicSaved.length)return alert('저장된 초급 조합이 없습니다.');const list=$('savedList'),original=list.innerHTML;const sets=data.basicSaved;list.innerHTML='<div class="saved-print-title print-only">GOLD LOTTO · 초급 번호 조합표</div>'+sets.map((s,i)=>{const marked=new Set(s.nums);return '<div class="resultset"><div class="saved-slip"><div class="saved-slip-head"><span>LOTTO 6/45 · '+String.fromCharCode(65+(i%5))+'</span><span>1게임 · 1,000원</span></div><div class="saved-mark-wrap"><div class="saved-mark-grid">'+Array.from({length:45},(_,k)=>k+1).map(n=>'<span class="saved-mark-cell '+(marked.has(n)?'marked':'')+'">'+n+'</span>').join('')+'</div></div></div></div>'}).join('');try{window.print()}finally{list.innerHTML=original}}
+function renderSaved(){$('savedCount').textContent=`(총 ${data.saved.length}개)`;$('savedList').innerHTML=data.saved.length?'<div class="saved-print-title print-only">GOLD LOTTO · 번호 조합표</div>'+data.saved.map((s,i)=>{const marked=new Set(s.nums);return `<div class="resultset"><div class="saved-slip"><div class="saved-slip-head"><span>LOTTO 6/45 · ${String.fromCharCode(65+(i%5))}</span><span>1게임 · 1,000원</span></div><div class="saved-mark-wrap"><div class="saved-mark-grid">${Array.from({length:45},(_,k)=>k+1).map(n=>`<span class="saved-mark-cell ${marked.has(n)?'marked':''}">${n}</span>`).join('')}</div></div></div><div class="row saved-delete" style="justify-content:space-between"><b>${i+1}번 조합</b><button class="btn danger" onclick="deleteSaved(${i})">삭제</button></div></div>`}).join(''):'저장된 조합이 없습니다.'}
+function deleteSaved(i){data.saved.splice(i,1);persist()}
+let basicGenerated=[];
+function renderBasicGenerated(){$('basicGenerated').innerHTML=basicGenerated.length?basicGenerated.map((nums,i)=>'<div class="resultset"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="balls" style="flex:1;min-width:0">'+comboBalls(nums,[],null)+'</div><button class="btn danger" style="padding:7px 10px;flex-shrink:0" onclick="deleteBasicGenerated('+i+')">삭제</button></div></div>').join(''):'분포코드를 입력하고 조합 생성을 누르세요.'}
+function deleteBasicGenerated(i){basicGenerated.splice(i,1);renderBasicGenerated()}
+function generateBasic(){const code=$('basicDistCode').value.trim();const old={dist:$('distCode').value,carry:$('carryCount').value,pair:$('pairEnd').value,pair2:$('pairEnd2').value,single:$('singleEnd').value,plus:['plusDiff1','plusDiff2','plusDiff3'].map(id=>$(id).value)};$('distCode').value=code;$('carryCount').value='';$('pairEnd').value='';$('pairEnd2').value='';$('singleEnd').value='';['plusDiff1','plusDiff2','plusDiff3'].forEach(id=>$(id).value='');basicGenerated=[];for(let i=0;i<5;i++){const x=makeOne();if(x==='CODE'){alert('분포 코드는 숫자 5자리, 합계 6으로 입력하세요.');basicGenerated=[];break}if(x==='IMPOSSIBLE'||x==='NODRAW'||!x){alert('해당 분포코드로 조합을 만들 수 없습니다. 코드를 확인하세요.');basicGenerated=[];break}basicGenerated.push(x)}$('distCode').value=old.dist;$('carryCount').value=old.carry;$('pairEnd').value=old.pair;$('pairEnd2').value=old.pair2;$('singleEnd').value=old.single;['plusDiff1','plusDiff2','plusDiff3'].forEach((id,i)=>$(id).value=old.plus[i]);renderBasicGenerated()}
+async function saveBasicAll(){if(!basicGenerated.length)return alert('먼저 조합을 생성하세요.');if(!await saveCentralGames(basicGenerated,'번호대 코드조합','south_band_code'))return;basicGenerated.forEach(nums=>data.basicSaved.unshift({nums,created:new Date().toISOString()}));persist();}
+function renderBasicSaved(){$('basicSavedCount').textContent=`(총 ${data.basicSaved.length}개)`;$('basicSavedList').innerHTML=data.basicSaved.length?data.basicSaved.map((s,i)=>{const marked=new Set(s.nums);return '<div class="resultset"><div class="saved-slip"><div class="saved-slip-head"><span>LOTTO 6/45 · '+String.fromCharCode(65+(i%5))+'</span><span>1게임 · 1,000원</span></div><div class="saved-mark-wrap"><div class="saved-mark-grid">'+Array.from({length:45},(_,k)=>k+1).map(n=>'<span class="saved-mark-cell '+(marked.has(n)?'marked':'')+'">'+n+'</span>').join('')+'</div></div></div><div class="row saved-delete" style="justify-content:space-between"><b>'+(i+1)+'번 조합</b><button class="btn danger" onclick="deleteBasicSaved('+i+')">삭제</button></div></div>'}).join(''):'저장된 조합이 없습니다.'}
+function deleteBasicSaved(i){data.basicSaved.splice(i,1);persist()}
+
+let myNumberDraft=[],myNumberHistoryPassed=false,recommendationSets=[],recommendationHotSets=[],recommendationWarmSets=[],recommendationColdSets=[],frequencyHotPool=[],frequencyWarmPool=[],frequencyColdPool=[],advancedGenerated=[];
+function renderMyNumbers(){ $('myNumberPicker').innerHTML=Array.from({length:45},(_,i)=>i+1).map(n=>'<button type="button" class="pick '+(myNumberDraft.includes(n)?'on':'')+'" onclick="toggleMyNumber('+n+')">'+n+'</button>').join('');$('myNumberCount').textContent='선택 '+myNumberDraft.length+'/6개';$('myNumberTotal').textContent='총 '+data.myNumbers.length+' 게임';$('myNumberSaved').innerHTML=data.myNumbers.length?data.myNumbers.map((set,i)=>'<div style="display:flex;align-items:center;gap:10px;margin:14px 0;padding:7px 0;border-bottom:1px solid #e8e8e8;flex-wrap:wrap"><b style="min-width:28px">'+(i+1)+'.</b><span style="display:inline-flex;align-items:center">'+balls(set)+'</span><button type="button" class="btn" style="margin-left:12px;padding:5px 10px;font-size:12px" onclick="deleteMyNumber('+i+')">삭제</button></div>').join(''):'<span class="sub">저장된 수동 번호가 없습니다.</span>'}
+function deleteMyNumber(index){if(!requireNorthAccess())return;if(!Number.isInteger(index)||index<0||index>=data.myNumbers.length)return;const number=data.myNumbers[index].join(', ');if(!confirm((index+1)+'번 번호('+number+')를 삭제하시겠습니까?'))return;data.myNumbers.splice(index,1);persist();renderMyNumbers();}
+function toggleMyNumber(n){if(!requireNorthAccess())return;if(myNumberDraft.includes(n)){myNumberDraft=myNumberDraft.filter(x=>x!==n)}else{if(myNumberDraft.length>=6)return alert('번호는 최대 6개까지만 선택할 수 있습니다.');myNumberDraft=[...myNumberDraft,n].sort((a,b)=>a-b)}myNumberHistoryPassed=false;$('saveMyNumbers').disabled=true;$('myNumberHistoryResult').textContent='번호가 변경되었습니다. 6개를 선택한 뒤 과거 당첨 이력을 다시 조회하세요.';renderMyNumbers()}
+async function checkMyNumberHistory(){if(!requireNorthAccess())return;if(myNumberDraft.length!==6)return alert('과거 당첨 이력 조회는 번호 6개를 선택해야 합니다.');const btn=$('myNumberHistoryBtn');btn.disabled=true;$('saveMyNumbers').disabled=true;myNumberHistoryPassed=false;$('myNumberHistoryResult').classList.add('loading-status');$('myNumberHistoryResult').innerHTML='<span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="loading-label">확인중</span><span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>';try{await syncAll();const rounds=sortedDraws(),maxRound=rounds.length?Math.max(...rounds.map(d=>Number(d.round))):0,expectedLatest=Number(data.lastCheckedLatest||maxRound);const present=new Set(rounds.map(d=>Number(d.round)));const missing=[];for(let r=1;r<=expectedLatest;r++){if(!present.has(r))missing.push(r)}if(!maxRound||maxRound!==expectedLatest||missing.length){$('myNumberHistoryResult').textContent='전체 회차 데이터를 모두 확인하지 못했습니다. 나 메뉴에서 전체 회차를 다시 불러온 뒤 재조회해 주세요. 저장은 아직 허용되지 않습니다.';return}const selected=[...myNumberDraft].sort((a,b)=>a-b);const match=rounds.find(d=>Array.isArray(d.nums)&&d.nums.length===6&&[...d.nums].sort((a,b)=>a-b).every((n,i)=>n===selected[i]));if(match){$('myNumberHistoryResult').textContent=match.round+'회 과거 1등 당첨번호와 동일합니다. 저장할 수 없습니다.'}else{myNumberHistoryPassed=true;$('myNumberHistoryResult').textContent='과거 1등 번호와 일치하는 조합이 없습니다. 저장하세요.';$('saveMyNumbers').disabled=false}}catch(e){$('myNumberHistoryResult').textContent='당첨 이력 조회에 실패했습니다. 네트워크 연결 후 다시 시도해 주세요.'}finally{btn.disabled=false;$('myNumberHistoryResult').classList.remove('loading-status')}}
+async function saveCheckedMyNumbers(){if(!requireNorthAccess())return;if(!myNumberHistoryPassed||myNumberDraft.length!==6)return alert('먼저 번호 6개를 선택하고 과거 당첨 이력 조회를 완료하세요.');const nextSet=[...myNumberDraft].sort((a,b)=>a-b);data.myNumbers=validMyNumberSets(data.myNumbers);if(data.myNumbers.some(set=>set.every((n,i)=>n===nextSet[i])))return alert('이미 저장된 번호 조합입니다. 기존 목록은 유지됩니다.');if(!await saveCentralGames([nextSet],'북구 수동 번호','north_manual_numbers'))return;data.myNumbers.unshift(nextSet);persist();myNumberDraft=[];myNumberHistoryPassed=false;$('saveMyNumbers').disabled=true;renderMyNumbers();$('myNumberHistoryResult').textContent='저장 완료';}
+function renderAdvancedRounds(){const opts=sortedDraws().map(d=>'<option value="'+d.round+'">'+d.round+'회</option>').join('');$('compareRoundA').innerHTML=opts;$('compareRoundB').innerHTML=opts;if(sortedDraws().length>1)$('compareRoundB').selectedIndex=1}
+function updateRecommendationPickTotal(changed){const ids=['hotPickCount','warmPickCount','coldPickCount'],vals=ids.map(id=>Number($(id).value));let total=vals.reduce((a,b)=>a+b,0);if(total>6){const idx=ids.indexOf(changed);if(idx>=0){let excess=total-6;for(let k=0;k<3;k++){if(k===idx)continue;const cut=Math.min(vals[k],excess);vals[k]-=cut;excess-=cut}if(excess>0)vals[idx]=Math.max(0,vals[idx]-excess)}else{vals[2]=Math.max(0,6-vals[0]-vals[1])}ids.forEach((id,i)=>$(id).value=String(vals[i]));total=vals.reduce((a,b)=>a+b,0)}$('recommendPickTotal').textContent='선택 합계: '+total+'수 / 최대 6수'}
+function makeRecommendation(){const ds=sortedDraws().slice(0,Number($('recommendWindow').value));if(!ds.length){$('recommendResult').textContent='먼저 나 메뉴에서 당첨번호를 입력하거나 최신 회차를 불러오세요.';recommendationSets=[];return}const hotCount=Number($('hotPickCount').value),warmCount=Number($('warmPickCount').value),coldCount=Number($('coldPickCount').value);if(hotCount+warmCount+coldCount>6){alert('세 선택 수의 합은 6수를 넘을 수 없습니다.');return}if((hotCount>0&&!frequencyHotPool.length)||(warmCount>0&&!frequencyWarmPool.length)||(coldCount>0&&!frequencyColdPool.length)){$('recommendResult').innerHTML='<div style="color:#dc2626;text-align:center;font-weight:800">빈도분석을 먼저 하세요!</div>';return}const hotPool=frequencyHotPool,warmPool=frequencyWarmPool,coldPool=frequencyColdPool;recommendationHotSets=[];recommendationWarmSets=[];recommendationColdSets=[];recommendationSets=Array.from({length:5},()=>{const hot=shuffle(hotPool).slice(0,hotCount),warm=shuffle(warmPool).slice(0,warmCount),cold=shuffle(coldPool).slice(0,coldCount),chosen=[...hot,...warm,...cold];recommendationHotSets.push(hot);recommendationWarmSets.push(warm);recommendationColdSets.push(cold);const rest=shuffle(Array.from({length:45},(_,i)=>i+1).filter(n=>!chosen.includes(n)));return [...chosen,...rest.slice(0,6-chosen.length)].sort((a,b)=>a-b)});$('recommendResult').innerHTML=recommendationSets.map((ns,i)=>'<div class="resultset"><b>'+(i+1)+'번</b><div class="balls" style="margin-top:8px">'+ns.map(n=>'<span class="frequency-mark"><span class="frequency-top '+(recommendationHotSets[i].includes(n)?'hot':recommendationColdSets[i].includes(n)?'cold':'')+'">'+(recommendationHotSets[i].includes(n)?'●':'')+'</span>'+balls([n])+'<span class="frequency-bottom '+(recommendationWarmSets[i].includes(n)?'warm':'')+'">'+(recommendationWarmSets[i].includes(n)?'●':recommendationColdSets[i].includes(n)?'×':'')+'</span></span>').join('')+'</div></div>').join('')}
+async function saveRecommendations(){if(!recommendationSets.length)return alert('먼저 번호생성을 눌러 생성번호를 만드세요.');if(!await saveCentralGames(recommendationSets,'초급 추천 조합','east_frequency_recommendation'))return;recommendationSets.forEach(nums=>data.basicSaved.unshift({nums:[...nums],created:new Date().toISOString(),source:'basic-recommendation'}));persist();}
+function searchSavedHistory(){if(!requireAdvancedAccess())return;const n=Number($('historyNumber').value);if(!n){$('historyResults').textContent='번호를 선택해 주세요.';return}const counts=Array(46).fill(0);sortedDraws().forEach(draw=>{if(draw.nums.includes(n))draw.nums.forEach(num=>{if(num!==n&&Number.isInteger(num)&&num>=1&&num<=45)counts[num]++})});const nums=Array.from({length:45},(_,i)=>i+1).filter(num=>num!==n);const together=nums.slice().sort((a,b)=>counts[b]-counts[a]||a-b).slice(0,15);const apart=nums.slice().sort((a,b)=>counts[a]-counts[b]||a-b).slice(0,15);const gridStyle='margin-top:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px';$('historyResults').innerHTML='<div class="resultset"><div style="display:flex;align-items:center;gap:8px"><b>동반수 15개</b><span class="sub">잘 나오는 숫자부터</span></div><div class="balls" style="'+gridStyle+'">'+balls(together)+'</div></div><div class="resultset" style="margin-top:12px"><div style="display:flex;align-items:center;gap:8px"><b>미동반수 15개</b><span class="sub">안 나오는 숫자부터</span></div><div class="balls" style="'+gridStyle+'">'+balls(apart)+'</div></div>'}
+function searchSameMonthDay(){const month=$('sameDateMonth').value,day=$('sameDateDay').value,out=$('sameDateResults');if(!month||!day){out.textContent='월과 일을 선택해 주세요.';return}const key=month+day;const matches=sortedDraws().filter(d=>{const digits=String(d.date||'').replace(/\D/g,'');return digits.length>=8&&digits.slice(4,8)===key});if(!matches.length){out.textContent='해당 월·일에 추첨한 과거 회차가 없습니다. 당첨번호 데이터가 최신인지 확인해 주세요.';return}out.innerHTML=matches.map(d=>{const digits=String(d.date||'').replace(/\D/g,'');const date=digits.length>=8?digits.slice(0,4)+'년 '+Number(digits.slice(4,6))+'월 '+Number(digits.slice(6,8))+'일':d.date;return '<div class="resultset" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+d.round+'회</b><span class="sub">'+date+'</span></div><div class="balls" style="margin-top:8px;display:flex;align-items:center;flex-wrap:nowrap;gap:5px;white-space:nowrap">'+balls(d.nums)+'<span style="font-weight:900;color:#111">+</span>'+balls([d.bonus])+'</div></div>'}).join('')}
+function compareSelectedRounds(){if(!requireAdvancedAccess())return;const a=sortedDraws().find(d=>d.round===Number($('compareRoundA').value)),b=sortedDraws().find(d=>d.round===Number($('compareRoundB').value));if(!a||!b){$('compareResult').textContent='비교할 회차 데이터가 부족합니다.';return}const stats=d=>({sum:d.nums.reduce((x,y)=>x+y,0),odd:d.nums.filter(n=>n%2).length,pal:Array(9).fill(0).map((_,i)=>d.nums.filter(n=>palace(n)===i+1).length)});const x=stats(a),y=stats(b);$('compareResult').innerHTML='<div class="two"><div class="stat"><b>'+a.round+'회</b><span>'+a.nums.join(', ')+'</span></div><div class="stat"><b>'+b.round+'회</b><span>'+b.nums.join(', ')+'</span></div><div class="stat"><b>'+x.sum+' / '+y.sum+'</b><span>번호 합계</span></div><div class="stat"><b>'+x.odd+' / '+y.odd+'</b><span>홀수 개수</span></div></div><p class="sub" style="margin-top:10px">9궁 분포 (첫 번째 / 두 번째): '+x.pal.map((v,i)=>(i+1)+'궁 '+v+'/'+y.pal[i]).join(' · ')+'</p>'}
+function membershipDistrict(){if(!currentMember||!membershipAccessReady||membershipAccessError||!currentSubscription)return '';const aliases={beginner:'east',middle:'west',advanced:'south'};const tier=currentSubscription.tier||'';return aliases[tier]||(['east','west','south','north'].includes(tier)?tier:'');}
+function hasDistrictAccess(district){return currentMember?.app_metadata?.role==='admin'||(!!district&&membershipDistrict()===district);}
+function hasAdvancedAccess(){return currentMember?.app_metadata?.role==='admin'||['south','north'].includes(membershipDistrict());}
+function requireAdvancedAccess(){if(hasAdvancedAccess())return true;alert('남구 회원권 승인 후 이용할 수 있습니다.');return false;}
+function requireNorthAccess(){if(currentMember?.app_metadata?.role==='admin'||membershipDistrict()==='north')return true;alert('북구 전용 기능입니다.');return false;}
+function generateAdvanced(){if(!requireAdvancedAccess())return;const min=Number($('advSumMin').value),max=Number($('advSumMax').value),odd=$('advOddCount').value,qty=Number($('advSetCount').value),start=$('advStartNumber').value===''?null:Number($('advStartNumber').value);if(!Number.isFinite(min)||!Number.isFinite(max)||min>max||min<21||max>255)return alert('합계 범위를 확인하세요.');advancedGenerated=[];for(let i=0;i<qty;i++){let found=null;for(let k=0;k<4000;k++){const pool=Array.from({length:45},(_,j)=>j+1).filter(n=>start===null||n>start);const ns=shuffle(pool).slice(0,start===null?6:5);if(start!==null)ns.unshift(start);ns.sort((a,b)=>a-b);const sum=ns.reduce((a,b)=>a+b,0),od=ns.filter(n=>n%2).length;if(sum>=min&&sum<=max&&(odd===''||od===Number(odd))){found=ns;break}}if(found)advancedGenerated.push(found)}$('advancedGenerated').innerHTML=advancedGenerated.length?advancedGenerated.map((ns,i)=>'<div class="resultset"><b>'+(i+1)+'번</b><div class="balls" style="margin-top:8px;align-items:center">'+balls(ns)+'<span style="font-size:12px;font-weight:900;color:#182033;white-space:nowrap;margin-left:auto">합계 '+ns.reduce((a,b)=>a+b,0)+'</span></div></div>').join(''):'조건에 맞는 조합을 만들지 못했습니다. 범위를 넓혀주세요.'}
+async function saveAdvancedGenerated(){if(!requireAdvancedAccess())return;if(!advancedGenerated.length)return alert('먼저 필터 조합을 생성하세요.');if(!await saveCentralGames(advancedGenerated,'필터 조합','south_filter_combination'))return;advancedGenerated.forEach(nums=>data.saved.unshift({nums,created:new Date().toISOString(),source:'advanced-filter'}));persist();}
+
+function renderRegression(){const el=$('regressionStats');if(!el)return;const ds=sortedDraws(),gap=Number($('regressionGap')?.value||52);if(!ds.length){el.textContent='당첨번호 데이터가 없습니다.';return}const latest=ds[0],nextDate=(()=>{const t=String(latest.date||'').replace(/[^0-9]/g,'');if(t.length!==8)return '';const d=new Date(Number(t.slice(0,4)),Number(t.slice(4,6))-1,Number(t.slice(6,8)));d.setDate(d.getDate()+7);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')})(),next={round:latest.round+1,date:nextDate,nums:null,bonus:null},recent=[next,...ds].slice(0,10);const panel=(d,common)=>'<div class="regression-side"><div class="regression-round">'+d.round+'회 <span class="regression-date">'+dateText(d.date)+'</span></div><div class="regression-balls">'+(d.nums?d.nums.map(n=>'<span class="ball '+color(n)+'" style="'+(common.has(n)?'outline:2px solid #111;outline-offset:1px;':'')+'">'+n+'</span>').join('')+(d.bonus?'<span class="ball '+color(d.bonus)+' regression-bonus" title="보너스 번호" style="'+(common.has(d.bonus)?'outline:2px solid #111;outline-offset:1px;':'')+'">+'+d.bonus+'</span>':''):'<span class="ball">?</span>'.repeat(6))+'</div></div>';el.innerHTML='<div class="regression-list">'+recent.map(d=>{const target=ds.find(x=>x.round===d.round-gap);if(!target)return '<div class="regression-pair">'+panel(d,new Set())+'<div class="regression-arrow"></div><div class="regression-missing">'+d.round+'회 → '+(d.round-gap)+'회 데이터 없음</div></div>';const leftAll=d.nums?[...d.nums,...(d.bonus?[d.bonus]:[])]:[],rightAll=[...target.nums,...(target.bonus?[target.bonus]:[])],common=new Set(leftAll.filter(n=>rightAll.includes(n)));return '<div class="regression-pair">'+panel(d,common)+'<div class="regression-arrow">'+(!d.nums?'<span class="regression-no-common">?</span>':!common.size?'<span class="regression-no-common">×</span>':'')+'</div>'+panel(target,common)+'</div>'}).join('')+'</div>'}
+
+$('freqWindow')?.addEventListener('change',renderFreq);
+$('regressionGap')?.addEventListener('change',renderRegression);
+function renderAll(){renderPalace();renderWeeklyPalace();renderRecentSumGraph();renderRecent();renderFreq();renderExtra();renderBands();renderRegression();renderDrawManage();renderSaved();renderBasicSaved();renderMyNumbers();renderAdvancedRounds()}
+const LOTTO_API='https://www.dhlottery.co.kr/lt645/selectPstLt645Info.do';
+async function fetchWithTimeout(url,options={},ms=12000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);try{return await fetch(url,{...options,signal:controller.signal})}catch(e){if(e.name==='AbortError')throw new Error('동행복권 응답 시간 초과');throw e}finally{clearTimeout(timer)}}
+async function fetchRound(round){const res=await fetchWithTimeout(`${LOTTO_API}?srchLtEpsd=${round}`,{cache:'no-store'},12000);if(!res.ok)throw new Error(`회차 ${round} 조회 실패 (${res.status})`);const j=await res.json();const x=j?.data?.list?.[0];if(!x||!x.ltEpsd)return null;return {round:Number(x.ltEpsd),nums:[x.tm1WnNo,x.tm2WnNo,x.tm3WnNo,x.tm4WnNo,x.tm5WnNo,x.tm6WnNo].map(Number).sort((a,b)=>a-b),bonus:Number(x.bnsWnNo),date:String(x.ltRflYmd||'')}}
+function syncMessage(t){const el=$('syncStatus'),loading=/확인하고 있습니다|가져오는 중|잠시 기다려 주세요/.test(t);el.classList.toggle('loading-status',loading);el.innerHTML=loading?'<span class="loading-label">'+t+'</span><span class="loading-dots" aria-label="처리 중"><i></i><i></i><i></i></span>':t}
+async function syncLatest(){const b=$('syncLatest');b.disabled=true;try{syncMessage('최신 회차를 확인하고 있습니다…');const res=await fetchWithTimeout(LOTTO_API,{cache:'no-store'},12000);if(!res.ok)throw new Error('동행복권 서버 응답 오류');const j=await res.json(),x=j?.data?.list?.[0];if(!x?.ltEpsd)throw new Error('최신 회차 데이터를 찾지 못했습니다.');const d={round:Number(x.ltEpsd),nums:[x.tm1WnNo,x.tm2WnNo,x.tm3WnNo,x.tm4WnNo,x.tm5WnNo,x.tm6WnNo].map(Number).sort((a,b)=>a-b),bonus:Number(x.bnsWnNo),date:String(x.ltRflYmd||'')};data.draws=data.draws.filter(v=>v.round!==d.round);data.draws.push(d);data.lastSync=new Date().toISOString();persist();renderYearBandDistribution();syncMessage(`${d.round}회 최신 당첨번호 갱신 완료 · ${d.nums.join(', ')} · 보너스 ${d.bonus}`)}catch(e){syncMessage('자동 조회 실패: '+e.message+' / 브라우저에서 동행복권 접속이 차단되면 서버 중계 연결이 필요합니다.')}finally{b.disabled=false}}
+async function syncAll(){const b=$('syncAll');b.disabled=true;try{syncMessage('최신 회차를 확인하고 있습니다…');const res=await fetchWithTimeout(LOTTO_API,{cache:'no-store'},12000);if(!res.ok)throw new Error('최신 회차 조회 실패');const j=await res.json(),latest=Number(j?.data?.list?.[0]?.ltEpsd);if(!latest)throw new Error('최신 회차 번호를 확인할 수 없습니다.');data.lastCheckedLatest=latest;const existing=new Map(data.draws.map(d=>[Number(d.round),d]));const missing=[];for(let round=1;round<=latest;round++){if(!existing.has(round))missing.push(round)}if(!missing.length){syncMessage(`기존 전체 회차 확인 완료 · ${existing.size}개 회차 사용`);return}let done=0,failed=[];const batchSize=12;for(let start=0;start<missing.length;start+=batchSize){const ids=missing.slice(start,start+batchSize);const results=await Promise.allSettled(ids.map(fetchRound));results.forEach((r,i)=>{if(r.status==='fulfilled'&&r.value)existing.set(r.value.round,r.value);else if(r.status==='rejected'||!r.value)failed.push(ids[i])});done+=ids.length;data.draws=[...existing.values()].sort((a,b)=>b.round-a.round);persist();syncMessage(`누락 회차 확인 중… ${done}/${missing.length}회 확인${failed.length?` · 오류 ${failed.length}건`:''}`)}data.draws=[...existing.values()].sort((a,b)=>b.round-a.round);data.lastSync=new Date().toISOString();persist();renderYearBandDistribution();syncMessage(`완료: 전체 ${latest}회 중 ${data.draws.length}개 회차 확인${failed.length?` · 조회 실패 ${failed.length}회(다시 실행 가능)`:''}`)}catch(e){syncMessage('자동 조회 실패: '+e.message+' / 브라우저에서 동행복권 접속이 차단되면 서버 중계 연결이 필요합니다.')}finally{b.disabled=false}}
+$('syncLatest').onclick=syncLatest;$('syncAll').onclick=syncAll;
+$('palaceWindow').onchange=renderPalace;$('bandWindow').onchange=renderBands;$('bandBonusMode').onchange=renderBands;$('bandBonusMode').onchange=renderBands;$('hotPickCount').onchange=()=>updateRecommendationPickTotal('hotPickCount');$('warmPickCount').onchange=()=>updateRecommendationPickTotal('warmPickCount');$('coldPickCount').onchange=()=>updateRecommendationPickTotal('coldPickCount');updateRecommendationPickTotal();function analyzeFrequencyCandidates(){const ds=sortedDraws().slice(0,Number($('recommendWindow').value));if(!ds.length){$('recommendCandidates').textContent='먼저 나 메뉴에서 당첨번호를 입력하거나 최신 회차를 불러오세요.';frequencyHotPool=[];frequencyWarmPool=[];frequencyColdPool=[];return}const f=Array(46).fill(0);ds.forEach(d=>d.nums.forEach(n=>f[n]++));frequencyHotPool=Array.from({length:45},(_,i)=>i+1).filter(n=>f[n]>=3);frequencyWarmPool=Array.from({length:45},(_,i)=>i+1).filter(n=>f[n]>=1&&f[n]<=2);frequencyColdPool=Array.from({length:45},(_,i)=>i+1).filter(n=>f[n]===0);$('recommendCandidates').innerHTML='<p><b>핫한 수 (3회 이상):</b> '+(frequencyHotPool.join(', ')||'없음')+'</p><p><b>미지근한 수 (1~2회):</b> '+(frequencyWarmPool.join(', ')||'없음')+'</p><p><b>미출수 (0회):</b> '+(frequencyColdPool.join(', ')||'없음')+'</p>'}
+$('frequencyAnalyzeBtn').onclick=analyzeFrequencyCandidates;$('recommendBtn').onclick=makeRecommendation;$('saveRecommendation').onclick=saveRecommendations;
+$('myNumberHistoryBtn').onclick=checkMyNumberHistory;$('saveMyNumbers').onclick=saveCheckedMyNumbers;
+function updateHistorySelectedBall(){const n=Number($('historyNumber').value),el=$('historySelectedBall');if(!n){el.textContent='';el.className='ball';el.style.visibility='hidden';return}el.textContent=n;el.className='ball '+color(n);el.style.visibility='visible'}$('historyNumber').onchange=updateHistorySelectedBall;$('searchHistory').onclick=searchSavedHistory;$('sameDateMonth').onchange=searchSameMonthDay;$('sameDateDay').onchange=searchSameMonthDay;$('compareRounds').onclick=compareSelectedRounds;
+$('advancedGenerate').onclick=generateAdvanced;$('advancedSaveAll').onclick=saveAdvancedGenerated;
+
+$('shareSiteBtn').onclick=async()=>{const shareData={title:'골드로또',text:'9궁 · 끝수 · 번대 등 통계로 만든 로또 조합 시스템',url:location.href};try{if(navigator.share&&(!navigator.canShare||navigator.canShare(shareData))){await navigator.share(shareData)}else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(location.href);alert('골드로또 사이트 주소를 복사했습니다.')}else{const field=document.createElement('textarea');field.value=location.href;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();alert(copied?'골드로또 사이트 주소를 복사했습니다.':'주소 복사에 실패했습니다. 주소창에서 복사해 주세요.')}}catch(err){if(err.name!=='AbortError')alert('공유를 실행하지 못했습니다. 주소창에서 사이트 주소를 복사해 주세요.')}};
+$('openMembership').onclick=e=>{e.preventDefault();$('membershipOverlay').classList.remove('hidden')};$('closeMembership').onclick=()=> $('membershipOverlay').classList.add('hidden');$('membershipOverlay').onclick=e=>{if(e.target===$('membershipOverlay'))$('membershipOverlay').classList.add('hidden')};
+$('addDraw').onclick=drawInput;$('basicGenerate').onclick=generateBasic;$('basicClearSaved').onclick=()=>{if(confirm('초급저장을 모두 삭제할까요?')){data.basicSaved=[];persist()}};$('basicClearGenerated').onclick=()=>{if(!basicGenerated.length)return;if(confirm('초급 생성 결과를 모두 삭제할까요?')){basicGenerated=[];renderBasicGenerated()}};$('generate').onclick=generate;$('saveAll').onclick=saveAll;
+$('clearFixed').onclick=()=>{fixed=[];pickUI()};$('clearExcluded').onclick=()=>{excluded=[];pickUI()};$('resetSettings').onclick=()=>{$('distCode').value='';$('carryCount').value='';$('pairEnd').value='';$('pairEnd2').value='';$('singleEnd').value='';['plusDiff1','plusDiff2','plusDiff3'].forEach(id=>$(id).value='');$('setCount').value='5'};
+$('clearSaved').onclick=()=>{if(confirm('저장 조합을 모두 삭제할까요?')){data.saved=[];persist()}};
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gold-lotto-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.draws)||!Array.isArray(x.saved))throw 0;x.basicSaved=Array.isArray(x.basicSaved)?x.basicSaved:[];data=x;persist();alert('백업을 불러왔습니다.')}catch(err){alert('올바른 골드 로또 백업 파일이 아닙니다.')}e.target.value=''};
+pickUI();renderAll();renderMyNumbers();renderAdvancedRounds();syncLatest();
+</script>
+
+<style>
+#goldPreviewBar{position:sticky;top:0;z-index:9999;background:#17243b;color:white;padding:10px 12px;box-shadow:0 3px 12px #0002}
+#goldPreviewBar .preview-inner{max-width:900px;margin:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#goldPreviewBar strong{font-size:13px;margin-right:4px}
+#goldPreviewBar button{border:1px solid #ffffff66;background:#ffffff14;color:white;border-radius:8px;padding:7px 10px;font-weight:700}
+#goldPreviewBar button.active{background:#e8b949;color:#17243b;border-color:#e8b949}
+#goldPreviewNotice{max-width:900px;margin:10px auto;padding:10px 12px;border:1px solid #e5b84a;background:#fff8e7;color:#704d00;border-radius:10px;font-size:12px;line-height:1.5}
+</style>
+<div id="goldPreviewBar"><div class="preview-inner"><strong>GOLD LOTTO · 안전 미리보기</strong><button type="button" data-preview="guest">미가입</button><button type="button" data-preview="east">동구 회원</button><button type="button" data-preview="west">서구 회원</button><button type="button" data-preview="south">남구 회원</button><button type="button" data-preview="north">북구 회원</button><button type="button" data-preview="admin">관리자</button></div></div>
+<div id="goldPreviewNotice">화면 확인 전용입니다. 실제 회원가입·로그인·입금·중앙 저장·관리자 승인 및 삭제는 실행되지 않으며, 운영 서버와 연결하지 않습니다.</div>
+<script>
+(function(){
+ const tierNames={east:'동구',west:'서구',south:'남구',north:'북구'};
+ const panelNames={east:'home',west:'middle',south:'advanced',north:'special'};
+ window.showPreviewCentral=function(){
+  const status=document.getElementById('centralStatus'),list=document.getElementById('centralBatchList');
+  if(!status||!list)return;
+  status.textContent='미리보기 예시 데이터 · 실제 저장 목록이 아닙니다.';
+  document.getElementById('centralGameCount').textContent='12 / 100';
+  document.getElementById('centralBatchCount').textContent='2';
+  list.innerHTML='<div class="resultset"><b>동구 · 초급 추천 조합 · 6게임</b><p class="sub">예시 저장 결과 · 2027.01.01</p><div class="balls">'+[3,11,18,24,32,41].map(n=>'<span class="ball">'+n+'</span>').join('')+'</div></div><div class="resultset"><b>동구 · 초급 추천 조합 · 6게임</b><p class="sub">예시 저장 결과 · 2026.12.28</p><div class="balls">'+[2,9,16,27,34,43].map(n=>'<span class="ball">'+n+'</span>').join('')+'</div></div>';
+ };
+ window.showPreviewAdmin=function(){
+  const box=document.getElementById('adminMembers');
+  if(!box)return;
+  const rows=[['1','승인','010-1234-5678','동구','5,000원','홍길동','2027.01.01','2027.02.01','-'],['2','보존','010-2345-6789','서구','10,000원','김회원','2026.11.01','2026.12.01','연장 대기'],['3','입금 대기','010-3456-7890','남구','50,000원','이회원','-','-','신청']];
+  document.getElementById('adminMemberCount').textContent='3명';
+  document.getElementById('adminPaymentTotal').textContent='65,000원';
+  box.innerHTML='<div class="admin-table-wrap"><table class="admin-members-table"><thead><tr><th>순번</th><th>승인</th><th>전화번호</th><th>회원등급</th><th>월 이용료</th><th>입금자명</th><th>시작일</th><th>만료일</th><th>연장</th><th>관리</th></tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'<td><button class="btn light" type="button" disabled>관리</button></td></tr>').join('')+'</tbody></table></div><p class="sub">위 목록은 화면 확인용 가상 회원입니다. 실제 회원 정보가 아닙니다.</p>';
+  const status=document.getElementById('adminStatus');if(status)status.textContent='미리보기 모드: 승인·정지·삭제·연장 기능은 비활성화되어 있습니다.';
+ };
+ window.setPreviewRole=function(role){
+  const isAdmin=role==='admin',tier=['east','west','south','north'].includes(role)?role:'';
+  window.currentMember=isAdmin?{id:'preview-admin',app_metadata:{role:'admin'}}:tier?{id:'preview-'+tier,app_metadata:{member_plan_status:'approved'},user_metadata:{}}:null;
+  window.currentSubscription=tier?{tier,starts_at:'2027-01-01T00:00:00+09:00',expires_at:'2027-02-01T00:00:00+09:00'}:isAdmin?{tier:'north',starts_at:'2027-01-01T00:00:00+09:00',expires_at:'2099-01-01T00:00:00+09:00'}:null;
+  window.memberPeriodRecord=window.currentSubscription;
+  window.membershipAccessReady=true;window.membershipAccessError=false;
+  document.body.classList.add('membership-ready');
+  document.body.classList.toggle('admin-session',isAdmin);
+  ['home','middle','advanced','special','central','me'].forEach(name=>{const t=document.querySelector('.tab[data-tab="'+name+'"]');if(t)t.style.display=isAdmin||name==='central'||name==='me'||name===panelNames[tier]||(['west','south','north'].includes(tier)&&['home','middle','advanced','special'].indexOf(name)<=['east','west','south','north'].indexOf(tier))?'':'none';});
+  const adminTab=document.getElementById('adminTab');if(adminTab)adminTab.style.display=isAdmin?'':'none';
+  const adminTools=document.getElementById('adminTools');if(adminTools)adminTools.classList.toggle('hidden',!isAdmin);
+  const memberInfo=document.getElementById('memberPeriodInfo');
+  if(memberInfo){memberInfo.classList.toggle('hidden',!tier);document.getElementById('memberPeriodText').textContent=tier?tierNames[tier]+' 회원권 · 시작일 2027.01.01 · 만료일 2027.02.01 · 남은 기간 31일':'';}
+  document.querySelectorAll('#goldPreviewBar button').forEach(b=>b.classList.toggle('active',b.dataset.preview===role));
+  openPanel(isAdmin?'admin':tier?panelNames[tier]:'home');
+ };
+ document.getElementById('goldPreviewBar').addEventListener('click',e=>{const b=e.target.closest('button[data-preview]');if(b)window.setPreviewRole(b.dataset.preview);});
+ window.setPreviewRole('guest');
+ // Keep all form submissions local-only; no account/payment API is initialized in this preview.
+ ['authSignup','authLogin','savePaymentInfo','passwordResetRequest','adminAssign','adminRefresh'].forEach(id=>{
+  const el=document.getElementById(id);if(el){el.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();alert('미리보기에서는 실제 계정·입금·관리 기능을 실행할 수 없습니다.');},true);}
+ });
+})();
+</script>
+
+</body></html>
