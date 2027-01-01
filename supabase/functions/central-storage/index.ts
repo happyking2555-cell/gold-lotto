@@ -136,6 +136,17 @@ Deno.serve(async (req) => {
     }
 
     if (action === "delete") {
+      if (!isAdmin) {
+        if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
+          return reply({ error: "유효한 회원만 중앙 저장 자료를 관리할 수 있습니다." }, 403);
+        }
+        const { data: subscription, error: subError } = await admin.from("member_subscriptions")
+          .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+        if (subError || !subscription || !districts.includes(String(subscription.tier ?? "")) ||
+            !subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
+          return reply({ error: "회원 이용기간이 만료되어 중앙 저장 자료를 변경할 수 없습니다." }, 403);
+        }
+      }
       const id = String(body?.id ?? "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
         return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
