@@ -20,11 +20,10 @@ Deno.serve(async (req) => {
       try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? ""; }
       catch { return ""; }
     })();
-    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    if (!serviceKey) {
-      try { serviceKey = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; }
-      catch { serviceKey = ""; }
-    }
+    let serviceKey = "";
+    try { serviceKey = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; }
+    catch { serviceKey = ""; }
+    if (!serviceKey) serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const authorization = req.headers.get("Authorization") ?? "";
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     if (!url || !anonKey || !serviceKey || !token) return reply({ error: "로그인 세션 또는 서버 설정을 확인해 주세요." }, 401);
@@ -53,6 +52,17 @@ Deno.serve(async (req) => {
     const action = String(body?.action ?? "");
 
     if (action === "list") {
+      if (!isAdmin) {
+        if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
+          return reply({ error: "승인된 회원만 중앙 공간을 이용할 수 있습니다." }, 403);
+        }
+        const { data: sub, error: subError } = await admin.from("member_subscriptions")
+          .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+        if (subError || !sub || !districts.includes(String(sub.tier ?? "")) ||
+            !sub.expires_at || new Date(sub.expires_at).getTime() <= Date.now()) {
+          return reply({ error: "회원 이용권이 유효하지 않습니다." }, 403);
+        }
+      }
       let query = admin.from("central_generated_batches")
         .select("id,user_id,district,games,game_count,created_at")
         .order("created_at", { ascending: false }).limit(500);
