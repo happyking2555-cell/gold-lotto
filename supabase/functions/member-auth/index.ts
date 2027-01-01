@@ -106,7 +106,14 @@ Deno.serve(async (req) => {
       if (tokenError || !tokenData.user) return reply({ active: false }, 401);
       const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(tokenData.user.id);
       if (latestError || !latestData.user) return reply({ active: false }, 401);
-      const tokenSession = tokenData.user.app_metadata?.gold_active_session_id;
+      let tokenSession = "";
+      try {
+        const encodedClaims = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+        const tokenClaims = JSON.parse(atob(encodedClaims));
+        tokenSession = tokenClaims.app_metadata?.gold_active_session_id ?? "";
+      } catch {
+        return reply({ active: false }, 401);
+      }
       const latestSession = latestData.user.app_metadata?.gold_active_session_id;
       if (!tokenSession || !latestSession || tokenSession !== latestSession) {
         return reply({ active: false, error: "다른 기기에서 로그인하여 현재 기기의 접속이 종료되었습니다." }, 409);
