@@ -666,12 +666,11 @@ $('adminPeriod')?.addEventListener('change',()=>{
 });
 function openPanel(name){
  const isAdmin=currentMember?.app_metadata?.role==='admin';
- const tier=currentSubscription?.tier||'';
- const level={beginner:1,middle:2,advanced:3,east:1,west:2,south:3,north:4};
- const required={home:1,middle:2,advanced:3,special:4};
- if(['home','middle','advanced','special'].includes(name)&&!isAdmin){
-  const allowed=membershipAccessReady&&!membershipAccessError&&currentSubscription?(level[tier]||0):0;
-  if(allowed<(required[name]||99))name=currentMember?'login':'signup';
+ const district=membershipDistrict();
+ const allowedTab=({east:'home',west:'middle',south:'advanced',north:'special'})[district]||'';
+ const tierDepth=({east:1,west:2,south:3,north:4})[district]||0;
+ if(!isAdmin&&['home','middle','advanced','special'].includes(name)&&name!==allowedTab){
+  name=allowedTab|| (currentMember?'login':'signup');
  }
  if(name==='me'&&!isAdmin){
   authMessage('나 메뉴는 관리자만 이용할 수 있습니다.','login');
@@ -681,6 +680,13 @@ function openPanel(name){
  authMode=name==='login'?'login':'signup';
  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));
+ if(!isAdmin&&tierDepth&&['home','middle','advanced','special'].includes(name)){
+  const order=['home','middle','advanced','special'];
+  order.forEach((panel,index)=>{
+   const section=document.getElementById(panel);
+   if(section)section.classList.toggle('active',index<tierDepth);
+  });
+ }
  document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));
 }
 document.querySelectorAll('.tab,.auth-top-btn').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.tab)));
@@ -777,7 +783,7 @@ function searchSameMonthDay(){const month=$('sameDateMonth').value,day=$('sameDa
 function compareSelectedRounds(){if(!requireAdvancedAccess())return;const a=sortedDraws().find(d=>d.round===Number($('compareRoundA').value)),b=sortedDraws().find(d=>d.round===Number($('compareRoundB').value));if(!a||!b){$('compareResult').textContent='비교할 회차 데이터가 부족합니다.';return}const stats=d=>({sum:d.nums.reduce((x,y)=>x+y,0),odd:d.nums.filter(n=>n%2).length,pal:Array(9).fill(0).map((_,i)=>d.nums.filter(n=>palace(n)===i+1).length)});const x=stats(a),y=stats(b);$('compareResult').innerHTML='<div class="two"><div class="stat"><b>'+a.round+'회</b><span>'+a.nums.join(', ')+'</span></div><div class="stat"><b>'+b.round+'회</b><span>'+b.nums.join(', ')+'</span></div><div class="stat"><b>'+x.sum+' / '+y.sum+'</b><span>번호 합계</span></div><div class="stat"><b>'+x.odd+' / '+y.odd+'</b><span>홀수 개수</span></div></div><p class="sub" style="margin-top:10px">9궁 분포 (첫 번째 / 두 번째): '+x.pal.map((v,i)=>(i+1)+'궁 '+v+'/'+y.pal[i]).join(' · ')+'</p>'}
 function membershipDistrict(){if(!currentMember||!membershipAccessReady||membershipAccessError||!currentSubscription)return '';const aliases={beginner:'east',middle:'west',advanced:'south'};const tier=currentSubscription.tier||'';return aliases[tier]||(['east','west','south','north'].includes(tier)?tier:'');}
 function hasDistrictAccess(district){return currentMember?.app_metadata?.role==='admin'||(!!district&&membershipDistrict()===district);}
-function hasAdvancedAccess(){return currentMember?.app_metadata?.role==='admin'||membershipDistrict()==='south';}
+function hasAdvancedAccess(){return currentMember?.app_metadata?.role==='admin'||['south','north'].includes(membershipDistrict());}
 function requireAdvancedAccess(){if(hasAdvancedAccess())return true;alert('남구 회원권 승인 후 이용할 수 있습니다.');return false;}
 function requireNorthAccess(){if(currentMember?.app_metadata?.role==='admin'||membershipDistrict()==='north')return true;alert('북구 전용 기능입니다.');return false;}
 function generateAdvanced(){if(!requireAdvancedAccess())return;const min=Number($('advSumMin').value),max=Number($('advSumMax').value),odd=$('advOddCount').value,qty=Number($('advSetCount').value),start=$('advStartNumber').value===''?null:Number($('advStartNumber').value);if(!Number.isFinite(min)||!Number.isFinite(max)||min>max||min<21||max>255)return alert('합계 범위를 확인하세요.');advancedGenerated=[];for(let i=0;i<qty;i++){let found=null;for(let k=0;k<4000;k++){const pool=Array.from({length:45},(_,j)=>j+1).filter(n=>start===null||n>start);const ns=shuffle(pool).slice(0,start===null?6:5);if(start!==null)ns.unshift(start);ns.sort((a,b)=>a-b);const sum=ns.reduce((a,b)=>a+b,0),od=ns.filter(n=>n%2).length;if(sum>=min&&sum<=max&&(odd===''||od===Number(odd))){found=ns;break}}if(found)advancedGenerated.push(found)}$('advancedGenerated').innerHTML=advancedGenerated.length?advancedGenerated.map((ns,i)=>'<div class="resultset"><b>'+(i+1)+'번</b><div class="balls" style="margin-top:8px;align-items:center">'+balls(ns)+'<span style="font-size:12px;font-weight:900;color:#182033;white-space:nowrap;margin-left:auto">합계 '+ns.reduce((a,b)=>a+b,0)+'</span></div></div>').join(''):'조건에 맞는 조합을 만들지 못했습니다. 범위를 넓혀주세요.'}
