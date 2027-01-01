@@ -28,6 +28,14 @@ function normalizePhone(value: unknown) {
   return "";
 }
 
+function tokenSessionId(token: string): string {
+  try {
+    const payload = token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+    const claims = JSON.parse(atob(payload));
+    return String(claims.app_metadata?.gold_active_session_id ?? "");
+  } catch { return ""; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "허용되지 않은 요청입니다." }, 405);
@@ -69,6 +77,13 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
+    // Enforce the one-active-device rule for every administrative operation.
+    const presentedSessionId = tokenSessionId(accessToken);
+    const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(authData.user.id);
+    const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
+    if (latestAuthError || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+      return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+    }
 
     if (action === "list") {
       const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
