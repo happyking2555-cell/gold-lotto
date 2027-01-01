@@ -108,21 +108,26 @@ Deno.serve(async (req) => {
       const users = (authUsers ?? []).filter((u: any) => !!u.phone);
       const ids = users.map((u: any) => u.id);
       let subscriptions: any[] = [];
-      if (ids.length) {
-        const { data, error } = await admin.from("member_subscriptions")
-          .select("user_id,tier,starts_at,expires_at").in("user_id", ids);
-        if (error) { console.error("member-admin subscriptions:", error); return reply({ error: "회원 이용권 정보를 불러오지 못했습니다: " + error.message, code: error.code ?? null }, 500); }
-        subscriptions = data ?? [];
+      const paymentSummaries: any[] = [];
+      for (let offset = 0; offset < ids.length; offset += 500) {
+        const batchIds = ids.slice(offset, offset + 500);
+        const { data: subscriptionRows, error: subscriptionError } = await admin.from("member_subscriptions")
+          .select("user_id,tier,starts_at,expires_at,updated_at,next_tier,next_starts_at,next_expires_at")
+          .in("user_id", batchIds);
+        if (subscriptionError) {
+          console.error("member-admin subscriptions:", subscriptionError);
+          return reply({ error: "회원 이용권 정보를 불러오지 못했습니다: " + subscriptionError.message, code: subscriptionError.code ?? null }, 500);
+        }
+        subscriptions.push(...(subscriptionRows ?? []));
+        const { data: paymentRows, error: paymentSummaryError } = await admin.rpc("get_member_payment_summary", { p_user_ids: batchIds });
+        if (paymentSummaryError) {
+          console.error("member-admin payment summary:", paymentSummaryError);
+          return reply({ error: "회원 입금 신청 및 잔액을 불러오지 못했습니다: " + paymentSummaryError.message }, 500);
+        }
+        paymentSummaries.push(...(paymentRows ?? []));
       }
       const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
-      const { data: paymentSummaries, error: paymentSummaryError } = ids.length
-        ? await admin.rpc("get_member_payment_summary", { p_user_ids: ids })
-        : { data: [], error: null };
-      if (paymentSummaryError) {
-        console.error("member-admin payment summary:", paymentSummaryError);
-        return reply({ error: "회원 입금 신청 및 잔액을 불러오지 못했습니다: " + paymentSummaryError.message }, 500);
-      }
-      const paymentById = new Map((paymentSummaries ?? []).map((p: any) => [p.user_id, p]));
+      const paymentById = new Map(paymentSummaries.map((p: any) => [p.user_id, p]));
       const members = [];
       for (const authUser of users) {
         const subscription = byId.get(authUser.id) ?? null;
