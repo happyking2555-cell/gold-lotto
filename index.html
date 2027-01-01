@@ -188,7 +188,7 @@ function initMemberAuth(){
 async function callCentralStorage(body){if(!supabaseClient)return {data:null,error:{message:'로그인 상태를 확인해 주세요.'}};return await supabaseClient.functions.invoke('central-storage',{body});}
 function centralEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function centralPendingKey(){return 'goldLottoCentralPending:'+currentMember.id;}
-function centralMethodKeyForLabel(label){return ({'초급 추천 조합':'east_frequency_recommendation','생성 조합':'west_standard_combination','필터 조합':'south_filter_combination','동구 생성결과':'south_band_code','북구 수동 번호':'north_manual_numbers'})[label]||'';}
+function centralMethodKeyForLabel(label){return ({'초급 추천 조합':'east_frequency_recommendation','생성 조합':'west_standard_combination','필터 조합':'south_filter_combination','번호대 코드조합':'south_band_code','동구 생성결과':'south_band_code','북구 수동 번호':'north_manual_numbers'})[label]||'';}
 async function submitCentralPending(pending,showAlert=true){
  if(pending.user_id!==currentMember?.id)return {ok:false,message:'저장 요청을 만든 회원 계정으로 다시 로그인해 주세요.'};
  const methodKey=pending.method_key||centralMethodKeyForLabel(pending.label);
