@@ -126,6 +126,22 @@ Deno.serve(async (req) => {
       const members = [];
       for (const authUser of users) {
         const subscription = byId.get(authUser.id) ?? null;
+        if (subscription?.next_tier && subscription?.next_starts_at &&
+            new Date(subscription.next_starts_at).getTime() <= Date.now()) {
+          const { error: promoteError } = await admin.from("member_subscriptions").update({
+            tier: subscription.next_tier, starts_at: subscription.next_starts_at,
+            expires_at: subscription.next_expires_at, next_tier: null,
+            next_starts_at: null, next_expires_at: null, updated_at: new Date().toISOString(),
+          }).eq("user_id", authUser.id);
+          if (!promoteError) {
+            subscription.tier = subscription.next_tier;
+            subscription.starts_at = subscription.next_starts_at;
+            subscription.expires_at = subscription.next_expires_at;
+            subscription.next_tier = null;
+            subscription.next_starts_at = null;
+            subscription.next_expires_at = null;
+          } else console.error("member-admin promote scheduled tier:", authUser.id, promoteError.message);
+        }
         const currentStatus = authUser?.app_metadata?.member_plan_status ?? "pending";
         const expiryMs = subscription?.expires_at ? new Date(subscription.expires_at).getTime() : 0;
         let status = currentStatus;
@@ -233,10 +249,11 @@ Deno.serve(async (req) => {
 
     if (action === "assign") {
       const phone = normalizePhone(body?.phone);
-      const requestId = String(body?.request_id ?? "");
+      let requestId = String(body?.request_id ?? "");
+      const requestedTier = String(body?.tier ?? "");
+      const requestedPeriod = String(body?.period ?? "");
       const verifiedAmount = Number(body?.verified_amount);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      if (!requestId) return reply({ error: "회원이 제출한 입금 신청을 선택해 주세요." }, 400);
       if (!Number.isSafeInteger(verifiedAmount) || verifiedAmount <= 0 || verifiedAmount > 100000000) {
         return reply({ error: "은행에서 확인한 실제 입금액을 원 단위 숫자로 입력해 주세요." }, 400);
       }
@@ -246,6 +263,18 @@ Deno.serve(async (req) => {
       const profile: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(profile)) return reply({ error: "관리자 계정에는 회원권을 배정할 수 없습니다." }, 403);
+      if (!requestId) {
+        const { data: pendingRequest, error: pendingRequestError } = await admin.from("member_payment_requests")
+          .select("id,requested_tier,requested_period").eq("user_id", profile.id).eq("status", "pending")
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (pendingRequestError) return reply({ error: "회원의 입금 신청을 확인하지 못했습니다." }, 500);
+        if (!pendingRequest) return reply({ error: "회원이 제출한 입금 신청이 없습니다." }, 409);
+        if ((requestedTier && requestedTier !== pendingRequest.requested_tier) ||
+            (requestedPeriod && requestedPeriod !== pendingRequest.requested_period)) {
+          return reply({ error: "회원이 신청한 회원권과 관리자가 선택한 회원권이 다릅니다. 회원 신청 등급을 기준으로 승인해 주세요." }, 409);
+        }
+        requestId = pendingRequest.id;
+      }
 
       const { data: applied, error: applyError } = await admin.rpc("admin_apply_member_payment", {
         p_user_id: profile.id,
