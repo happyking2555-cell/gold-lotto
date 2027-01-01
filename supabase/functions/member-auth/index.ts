@@ -206,6 +206,17 @@ Deno.serve(async (req) => {
         console.error("member-auth submit payment:", requestError.message);
         return reply({ error: "입금 신청을 저장하지 못했습니다. 다시 시도해 주세요." }, 500);
       }
+      const { error: displayMetaError } = await admin.auth.admin.updateUserById(member.id, {
+        user_metadata: {
+          ...(member.user_metadata ?? {}),
+          payment_completed: true,
+          depositor_name: depositorName,
+          payment_submitted_at: request.submitted_at,
+          requested_tier: tier,
+          requested_period: period,
+        },
+      });
+      if (displayMetaError) console.error("member-auth payment display metadata:", displayMetaError.message);
       return reply({ success: true, payment_request: request });
     }
 
