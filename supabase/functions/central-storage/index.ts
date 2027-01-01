@@ -42,7 +42,6 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
     const user = authData.user;
-    const isAdmin = currentUser.app_metadata?.role === "admin";
 
     const adminFetch: typeof fetch = (input, init = {}) => {
       const headers = new Headers(init.headers);
@@ -64,6 +63,7 @@ Deno.serve(async (req) => {
     // Authorization decisions must use the latest server-side account metadata,
     // not potentially stale app_metadata embedded in the presented JWT.
     const currentUser = latestAuth.user;
+    const isAdmin = currentUser.app_metadata?.role === "admin";
 
     const body = await req.json();
     const action = String(body?.action ?? "");
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
 
     if (action === "save") {
       if (isAdmin) return reply({ error: "관리자 계정에는 회원별 중앙 저장 권한이 연결되어 있지 않습니다." }, 403);
-      if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
+      if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
         return reply({ error: "승인된 회원만 중앙에 저장할 수 있습니다." }, 403);
       }
       const { data: subscription, error: subError } = await admin.from("member_subscriptions")
@@ -116,8 +116,12 @@ Deno.serve(async (req) => {
         return reply({ error: "생성 방법 정보를 확인해 주세요." }, 400);
       }
       const { data: method, error: methodError } = await admin.from("central_generation_methods")
-        .select("method_key,method_label").eq("method_key", methodKey).eq("district", tier).eq("active", true).maybeSingle();
-      if (methodError || !method) return reply({ error: "해당 구역에서 사용할 수 없는 생성 방법입니다." }, 403);
+        .select("method_key,method_label,district").eq("method_key", methodKey).eq("active", true).maybeSingle();
+      const methodDistrictIndex = districts.indexOf(String(method?.district ?? ""));
+      const memberDistrictIndex = districts.indexOf(tier);
+      if (methodError || !method || methodDistrictIndex < 0 || methodDistrictIndex > memberDistrictIndex) {
+        return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
+      }
       if (!Array.isArray(games) || games.length < 1 || games.length > 100) {
         return reply({ error: "한 번에 1~100게임만 저장할 수 있습니다." }, 400);
       }
@@ -141,7 +145,7 @@ Deno.serve(async (req) => {
     if (action === "delete") {
       let memberDistrict = "";
       if (!isAdmin) {
-        if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
+        if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
           return reply({ error: "유효한 회원만 중앙 저장 자료를 관리할 수 있습니다." }, 403);
         }
         const { data: subscription, error: subError } = await admin.from("member_subscriptions")
