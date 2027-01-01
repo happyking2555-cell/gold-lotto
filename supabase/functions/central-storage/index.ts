@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
     const action = String(body?.action ?? "");
 
     if (action === "list") {
+      let memberDistrict = "";
       if (!isAdmin) {
         if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
           return reply({ error: "승인된 회원만 중앙 공간을 이용할 수 있습니다." }, 403);
@@ -62,17 +63,17 @@ Deno.serve(async (req) => {
             !sub.expires_at || new Date(sub.expires_at).getTime() <= Date.now()) {
           return reply({ error: "회원 이용권이 유효하지 않습니다." }, 403);
         }
+        memberDistrict = String(sub.tier);
       }
       let query = admin.from("central_generated_batches")
         .select("id,user_id,district,games,game_count,created_at")
         .order("created_at", { ascending: false }).limit(500);
-      if (!isAdmin) query = query.eq("user_id", user.id);
+      if (!isAdmin) query = query.eq("user_id", user.id).eq("district", memberDistrict);
       const { data, error } = await query;
       if (error) return reply({ error: "중앙 저장 목록을 불러오지 못했습니다: " + error.message }, 500);
       const batches = data ?? [];
-      const total = batches.filter((x: any) => !isAdmin || x.user_id === user.id)
-        .reduce((sum: number, x: any) => sum + Number(x.game_count || 0), 0);
-      return reply({ success: true, batches, member_total_games: total, limit: 100 });
+      const total = batches.reduce((sum: number, x: any) => sum + Number(x.game_count || 0), 0);
+      return reply({ success: true, batches, member_total_games: total, limit: 100, district: memberDistrict || null });
     }
 
     if (action === "save") {
