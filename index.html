@@ -304,7 +304,9 @@ function adminMemberMarkup(m,index){
  const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'-';
  const tier=m.requested_tier||sub?.tier||'';
  const displayTier=sub?.tier||tier;
- const tierName=(names[displayTier]||'미정')+(sub?.next_tier?' → '+(names[sub.next_tier]||sub.next_tier):'');
+ const pendingTier=m.payment_status==='pending'&&sub?.tier&&tier!==sub.tier?tier:'';
+ const nextTier=sub?.next_tier||pendingTier;
+ const tierName=(names[displayTier]||'미정')+(nextTier?' → '+(names[nextTier]||nextTier):'');
  const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='retained'?'retained':m.member_plan_status==='suspended'?'suspended':'pending';
  const phone=String(m.phone||'').replace(/[^0-9+]/g,'');
  const depositor=escapeAdminText(m.depositor_name||'-');
