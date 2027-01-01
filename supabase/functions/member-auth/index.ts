@@ -119,6 +119,18 @@ Deno.serve(async (req) => {
       if (!tokenSession || !latestSession || tokenSession !== latestSession) {
         return reply({ active: false, error: "다른 기기에서 로그인하여 현재 기기의 접속이 종료되었습니다." }, 409);
       }
+      const member = latestData.user;
+      if (member.app_metadata?.role !== "admin" && member.app_metadata?.member_plan_status === "approved") {
+        const { data: subscription, error: subscriptionError } = await admin.from("member_subscriptions")
+          .select("expires_at").eq("user_id", member.id).maybeSingle();
+        const expiryMs = subscription?.expires_at ? new Date(subscription.expires_at).getTime() : 0;
+        if (!subscriptionError && expiryMs > 0 && expiryMs <= Date.now()) {
+          const { error: retainError } = await admin.auth.admin.updateUserById(member.id, {
+            app_metadata: { ...(member.app_metadata ?? {}), member_plan_status: "retained" },
+          });
+          if (retainError) console.error("member-auth retain expired member:", member.id, retainError.message);
+        }
+      }
       return reply({ active: true });
     }
 
