@@ -86,10 +86,10 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(body?.phone);
     const password = String(body?.password ?? "");
 
-    if (!["signup", "login", "reset_request", "change_password", "check_session", "submit_payment"].includes(action)) {
+    if (!["signup", "login", "reset_request", "change_password", "check_session", "submit_payment", "payment_summary"].includes(action)) {
       return reply({ error: "요청을 확인해 주세요." }, 400);
     }
-    if (!phone && !["change_password", "check_session", "submit_payment"].includes(action)) {
+    if (!phone && !["change_password", "check_session", "submit_payment", "payment_summary"].includes(action)) {
       return reply({ error: "휴대폰 번호를 확인해 주세요. 010 뒤 8자리를 입력해 주세요." }, 400);
     }
     if (["signup", "login"].includes(action) && password.length < 8) {
@@ -111,6 +111,40 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
+    if (action === "payment_summary") {
+      const authorization = req.headers.get("Authorization") ?? "";
+      const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!accessToken) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+      const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
+      if (authError || !authData.user) return reply({ error: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요." }, 401);
+      const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(authData.user.id);
+      if (latestError || !latestData.user) return reply({ error: "회원 정보를 확인하지 못했습니다." }, 401);
+      const member = latestData.user;
+      if (member.app_metadata?.role === "admin") return reply({ error: "관리자 계정에는 회원 이월 잔액이 없습니다." }, 403);
+      const tokenSessionId = (() => {
+        try {
+          const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+          return String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+        } catch { return ""; }
+      })();
+      const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
+      if (!tokenSessionId || !currentSessionId || tokenSessionId !== currentSessionId) {
+        return reply({ error: "로그인 세션이 변경되었습니다. 다시 로그인해 주세요." }, 409);
+      }
+      const { data: rows, error: summaryError } = await admin.rpc("get_member_payment_summary", {
+        p_user_ids: [member.id],
+      });
+      if (summaryError) {
+        console.error("member-auth payment summary:", summaryError.message);
+        return reply({ error: "이월 잔액을 불러오지 못했습니다." }, 500);
+      }
+      const summary = Array.isArray(rows) ? rows.find((row: any) => row.user_id === member.id) : null;
+      return reply({
+        success: true,
+        credit_balance: Number(summary?.credit_balance ?? 0),
+      });
+    }
+
     if (action === "check_session") {
       const authorization = req.headers.get("Authorization") ?? "";
       const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
