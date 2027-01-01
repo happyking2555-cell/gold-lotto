@@ -47,7 +47,7 @@ begin
   if p_user_id is null or p_request_id is null then
     raise exception '회원 및 요청 식별자가 필요합니다.' using errcode = '22023';
   end if;
-  if p_district not in ('east','west','south','north') then
+  if p_district is null or p_district not in ('east','west','south','north') then
     raise exception '구역 값이 올바르지 않습니다.' using errcode = '22023';
   end if;
   if p_games is null or jsonb_typeof(p_games) <> 'array'
