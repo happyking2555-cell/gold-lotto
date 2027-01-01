@@ -73,10 +73,10 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(body?.phone);
     const password = String(body?.password ?? "");
 
-    if (!["signup", "login", "reset_request", "change_password"].includes(action)) {
+    if (!["signup", "login", "reset_request", "change_password", "check_session"].includes(action)) {
       return reply({ error: "요청을 확인해 주세요." }, 400);
     }
-    if (!phone && action !== "change_password") {
+    if (!phone && !["change_password", "check_session"].includes(action)) {
       return reply({ error: "휴대폰 번호를 확인해 주세요. 010 뒤 8자리를 입력해 주세요." }, 400);
     }
     if (["signup", "login"].includes(action) && password.length < 8) {
@@ -98,6 +98,22 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
+    if (action === "check_session") {
+      const authorization = req.headers.get("Authorization") ?? "";
+      const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!accessToken) return reply({ active: false }, 401);
+      const { data: tokenData, error: tokenError } = await publicClient.auth.getUser(accessToken);
+      if (tokenError || !tokenData.user) return reply({ active: false }, 401);
+      const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(tokenData.user.id);
+      if (latestError || !latestData.user) return reply({ active: false }, 401);
+      const tokenSession = tokenData.user.app_metadata?.gold_active_session_id;
+      const latestSession = latestData.user.app_metadata?.gold_active_session_id;
+      if (!tokenSession || !latestSession || tokenSession !== latestSession) {
+        return reply({ active: false, error: "다른 기기에서 로그인하여 현재 기기의 접속이 종료되었습니다." }, 409);
+      }
+      return reply({ active: true });
+    }
+
     if (action === "reset_request") {
       const generic = { success: true, message: "신청이 접수되었습니다. 가입 정보가 확인되면 운영자가 처리합니다." };
       const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
@@ -242,6 +258,22 @@ Deno.serve(async (req) => {
       console.error("member-auth profile sync:", profileSyncError.message);
       return reply({ error: "로그인 회원정보 동기화에 실패했습니다. 운영자에게 문의해 주세요." }, 500);
     }
+
+    const activeSessionId = crypto.randomUUID();
+    const { data: latestBeforeSession, error: latestBeforeSessionError } = await admin.auth.admin.getUserById(signedIn.user.id);
+    if (latestBeforeSessionError || !latestBeforeSession?.user) return reply({ error: "로그인 보안 정보를 저장하지 못했습니다. 다시 로그인해 주세요." }, 500);
+    const { error: sessionSaveError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
+      app_metadata: { ...(latestBeforeSession.user.app_metadata ?? {}), gold_active_session_id: activeSessionId },
+    });
+    if (sessionSaveError) {
+      console.error("member-auth active session update:", sessionSaveError.message);
+      return reply({ error: "로그인 보안 정보를 저장하지 못했습니다. 다시 로그인해 주세요." }, 500);
+    }
+    const sessionRefresh = await publicClient.auth.signInWithPassword({ phone, password });
+    if (sessionRefresh.error || !sessionRefresh.data.session || !sessionRefresh.data.user) {
+      return reply({ error: "보안 로그인 세션 발급에 실패했습니다. 다시 로그인해 주세요." }, 500);
+    }
+    signedIn = sessionRefresh.data;
 
     const isConfiguredAdmin = normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE")) === phone;
     const returnedAppMetadata = isConfiguredAdmin
