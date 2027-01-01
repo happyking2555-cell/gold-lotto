@@ -224,7 +224,7 @@ async function loadCentralBatches(){
  const {data,error}=await callCentralStorage({action:'list'});
  if(error||!data?.success){status.textContent='불러오기 실패: '+(data?.error||error?.message||'중앙 저장 기능을 확인해 주세요.');return;}
  const batches=Array.isArray(data.batches)?data.batches:[],total=batches.reduce((n,b)=>n+Number(b.game_count||0),0);
- document.getElementById('centralGameCount').textContent=total+' / 100';document.getElementById('centralBatchCount').textContent=String(batches.length);
+ document.getElementById('centralGameCount').textContent=currentMember?.app_metadata?.role==='admin'?String(total):total+' / 100';document.getElementById('centralGameCount').nextElementSibling.textContent=currentMember?.app_metadata?.role==='admin'?'전체 회원 저장 게임':'저장 게임 수';document.getElementById('centralBatchCount').textContent=String(batches.length);
  status.textContent=batches.length?'저장된 생성 결과입니다.':'아직 중앙에 저장된 조합이 없습니다.';
  const names={east:'동구',west:'서구',south:'남구',north:'북구'};
  list.innerHTML=batches.map(batch=>{const games=Array.isArray(batch.games)?batch.games:[],stamp=batch.created_at?new Date(batch.created_at).toLocaleString('ko-KR'):'';
