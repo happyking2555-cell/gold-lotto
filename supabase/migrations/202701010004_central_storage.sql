@@ -83,7 +83,7 @@ begin
       'saved_games',v_existing.game_count,'member_total_games',v_total,'limit',100);
   end if;
   select coalesce(sum(game_count),0)::integer into v_total
-    from public.central_generated_batches where user_id = p_user_id;
+    from public.central_generated_batches where user_id = p_user_id and district = p_district;
   if v_total + jsonb_array_length(p_games) > 100 then
     raise exception '본인 회원 구역의 중앙 저장 한도는 100게임입니다.' using errcode = '54000';
   end if;
