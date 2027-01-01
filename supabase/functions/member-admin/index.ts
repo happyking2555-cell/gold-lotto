@@ -225,24 +225,20 @@ Deno.serve(async (req) => {
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(target)) return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
 
-      // Preserve Central records: do not partially delete a member before auth.users
-      // rejects deletion through the central_generated_batches ON DELETE RESTRICT FK.
-      const { count: centralCount, error: centralCountError } = await admin
-        .from("central_generated_batches").select("id", { count: "exact", head: true })
-        .eq("user_id", target.id);
-      if (centralCountError) {
-        console.error("member-admin central records check:", centralCountError);
-        return reply({ error: "중앙 저장 자료를 확인하지 못해 회원 삭제를 중단했습니다." }, 500);
-      }
-      if ((centralCount ?? 0) > 0) {
-        return reply({ error: "중앙 공간에 저장된 조합이 있어 회원 계정을 삭제할 수 없습니다. 중앙 저장 자료를 먼저 확인해 주세요." }, 409);
+      // A member's Central history is not a reason to retain a deleted account.
+      // Remove the member's saved batches first because the FK to auth.users is RESTRICT.
+      const { error: centralDeleteError } = await admin
+        .from("central_generated_batches").delete().eq("user_id", target.id);
+      if (centralDeleteError) {
+        console.error("member-admin delete central records:", centralDeleteError);
+        return reply({ error: "회원의 중앙 저장 자료를 삭제하지 못해 계정 삭제를 중단했습니다: " + centralDeleteError.message }, 500);
       }
 
       const { error: subscriptionDeleteError } = await admin
         .from("member_subscriptions").delete().eq("user_id", target.id);
       if (subscriptionDeleteError) {
         console.error("member-admin delete subscription:", subscriptionDeleteError);
-        return reply({ error: "회원 이용권 정보를 삭제하지 못했습니다: " + subscriptionDeleteError.message, code: subscriptionDeleteError.code ?? null }, 500);
+        return reply({ error: "회원 이용권 정보를 삭제하지 못해 계정 삭제를 중단했습니다: " + subscriptionDeleteError.message, code: subscriptionDeleteError.code ?? null }, 500);
       }
       const { error: deleteError } = await admin.auth.admin.deleteUser(target.id);
       if (deleteError) {
