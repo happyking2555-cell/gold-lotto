@@ -41,6 +41,7 @@ revoke all on public.central_generated_batches from anon, authenticated;
 grant select, delete on public.central_generated_batches to authenticated;
 
 create or replace function public.save_central_generated_batch(
+  p_user_id uuid,
   p_request_id uuid,
   p_district text,
   p_games jsonb
@@ -51,7 +52,7 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_user_id uuid := auth.uid();
+  v_user_id uuid := p_user_id;
   v_existing public.central_generated_batches%rowtype;
   v_total integer;
   v_game jsonb;
@@ -59,15 +60,19 @@ declare
   v_count integer;
   v_distinct_count integer;
 begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception '서버 저장 요청만 허용됩니다.' using errcode = '42501';
+  end if;
+
   if v_user_id is null then
-    raise exception '인증이 필요합니다.' using errcode = '28000';
+    raise exception '회원 식별자가 필요합니다.' using errcode = '28000';
   end if;
 
   if p_request_id is null then
     raise exception '요청 식별자가 필요합니다.' using errcode = '22023';
   end if;
 
-  if p_district not in ('east', 'west', 'south', 'north') then
+  if p_district is null or p_district not in ('east', 'west', 'south', 'north') then
     raise exception '구역 값이 올바르지 않습니다.' using errcode = '22023';
   end if;
 
@@ -147,5 +152,5 @@ begin
 end;
 $$;
 
-revoke all on function public.save_central_generated_batch(uuid, text, jsonb) from public, anon;
-grant execute on function public.save_central_generated_batch(uuid, text, jsonb) to authenticated;
+revoke all on function public.save_central_generated_batch(uuid, uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function public.save_central_generated_batch(uuid, uuid, text, jsonb) to service_role;
