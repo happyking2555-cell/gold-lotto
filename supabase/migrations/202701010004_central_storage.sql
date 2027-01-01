@@ -1,5 +1,5 @@
 -- Gold Lotto: member-isolated Central storage
--- Every approved district member has one combined 100-game limit across all districts.
+-- Each member has a separate 100-game limit within their own district.
 
 create table if not exists public.central_generated_batches (
   id uuid primary key default gen_random_uuid(),
@@ -78,14 +78,14 @@ begin
       raise exception '같은 요청 식별자로 다른 내용이 전송되었습니다.' using errcode = '22023';
     end if;
     select coalesce(sum(game_count),0)::integer into v_total
-      from public.central_generated_batches where user_id = p_user_id;
+      from public.central_generated_batches where user_id = p_user_id and district = p_district;
     return jsonb_build_object('success',true,'duplicate_retry',true,'batch_id',v_existing.id,
       'saved_games',v_existing.game_count,'member_total_games',v_total,'limit',100);
   end if;
   select coalesce(sum(game_count),0)::integer into v_total
     from public.central_generated_batches where user_id = p_user_id;
   if v_total + jsonb_array_length(p_games) > 100 then
-    raise exception '중앙 저장 한도는 회원별 네 구역 합산 100게임입니다.' using errcode = '54000';
+    raise exception '본인 회원 구역의 중앙 저장 한도는 100게임입니다.' using errcode = '54000';
   end if;
   insert into public.central_generated_batches(user_id,request_id,district,games,game_count)
   values(p_user_id,p_request_id,p_district,p_games,jsonb_array_length(p_games))
