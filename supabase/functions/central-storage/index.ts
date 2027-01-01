@@ -1,0 +1,121 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+});
+const districts = ["east", "west", "south", "north"];
+const districtNames: Record<string, string> = { east: "동구", west: "서구", south: "남구", north: "북구" };
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "허용되지 않은 요청입니다." }, 405);
+  try {
+    const url = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? (() => {
+      try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? ""; }
+      catch { return ""; }
+    })();
+    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceKey) {
+      try { serviceKey = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; }
+      catch { serviceKey = ""; }
+    }
+    const authorization = req.headers.get("Authorization") ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!url || !anonKey || !serviceKey || !token) return reply({ error: "로그인 세션 또는 서버 설정을 확인해 주세요." }, 401);
+
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !authData.user) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+    const user = authData.user;
+    const isAdmin = user.app_metadata?.role === "admin";
+
+    const adminFetch: typeof fetch = (input, init = {}) => {
+      const headers = new Headers(init.headers);
+      headers.delete("Authorization");
+      headers.set("apikey", serviceKey);
+      return fetch(input, { ...init, headers });
+    };
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: adminFetch },
+    });
+
+    const body = await req.json();
+    const action = String(body?.action ?? "");
+
+    if (action === "list") {
+      let query = admin.from("central_generated_batches")
+        .select("id,user_id,district,games,game_count,created_at")
+        .order("created_at", { ascending: false }).limit(500);
+      if (!isAdmin) query = query.eq("user_id", user.id);
+      const { data, error } = await query;
+      if (error) return reply({ error: "중앙 저장 목록을 불러오지 못했습니다: " + error.message }, 500);
+      const batches = data ?? [];
+      const total = batches.filter((x: any) => !isAdmin || x.user_id === user.id)
+        .reduce((sum: number, x: any) => sum + Number(x.game_count || 0), 0);
+      return reply({ success: true, batches, member_total_games: total, limit: 100 });
+    }
+
+    if (action === "save") {
+      if (isAdmin) return reply({ error: "관리자 계정에는 회원별 중앙 저장 권한이 연결되어 있지 않습니다." }, 403);
+      if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
+        return reply({ error: "승인된 회원만 중앙에 저장할 수 있습니다." }, 403);
+      }
+      const { data: subscription, error: subError } = await admin.from("member_subscriptions")
+        .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+      if (subError || !subscription) return reply({ error: "회원 이용권을 확인하지 못했습니다." }, 403);
+      const tier = String(subscription.tier ?? "");
+      if (!districts.includes(tier)) return reply({ error: "회원 구역 정보가 올바르지 않습니다." }, 403);
+      if (!subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
+        return reply({ error: "이용기간이 만료되어 중앙 저장을 사용할 수 없습니다." }, 403);
+      }
+      const requestId = String(body?.request_id ?? "");
+      const games = body?.games;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return reply({ error: "저장 요청 식별자가 올바르지 않습니다." }, 400);
+      }
+      if (!Array.isArray(games) || games.length < 1 || games.length > 100) {
+        return reply({ error: "한 번에 1~100게임만 저장할 수 있습니다." }, 400);
+      }
+      for (const game of games) {
+        if (!Array.isArray(game) || game.length !== 6 ||
+            game.some((n: unknown) => !Number.isInteger(n) || Number(n) < 1 || Number(n) > 45) ||
+            new Set(game).size !== 6) {
+          return reply({ error: "각 조합은 중복 없는 1~45 숫자 6개여야 합니다." }, 400);
+        }
+      }
+      const { data, error } = await admin.rpc("save_central_generated_batch", {
+        p_user_id: user.id, p_request_id: requestId, p_district: tier, p_games: games,
+      });
+      if (error) {
+        console.error("central-storage save:", error);
+        return reply({ error: error.message || "중앙 저장에 실패했습니다." }, 409);
+      }
+      return reply({ success: true, district: tier, district_name: districtNames[tier], ...data });
+    }
+
+    if (action === "delete") {
+      const id = String(body?.id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
+      }
+      const { error } = await admin.from("central_generated_batches").delete()
+        .eq("id", id).eq("user_id", user.id);
+      if (error) return reply({ error: "중앙 저장 삭제에 실패했습니다: " + error.message }, 500);
+      return reply({ success: true });
+    }
+    return reply({ error: "요청을 확인해 주세요." }, 400);
+  } catch (error) {
+    console.error("central-storage error:", error);
+    return reply({ error: "중앙 저장 처리 중 오류가 발생했습니다." }, 500);
+  }
+});
