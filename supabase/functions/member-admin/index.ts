@@ -115,6 +115,14 @@ Deno.serve(async (req) => {
         subscriptions = data ?? [];
       }
       const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
+      const { data: paymentSummaries, error: paymentSummaryError } = ids.length
+        ? await admin.rpc("get_member_payment_summary", { p_user_ids: ids })
+        : { data: [], error: null };
+      if (paymentSummaryError) {
+        console.error("member-admin payment summary:", paymentSummaryError);
+        return reply({ error: "회원 입금 신청 및 잔액을 불러오지 못했습니다: " + paymentSummaryError.message }, 500);
+      }
+      const paymentById = new Map((paymentSummaries ?? []).map((p: any) => [p.user_id, p]));
       const members = [];
       for (const authUser of users) {
         const subscription = byId.get(authUser.id) ?? null;
@@ -129,14 +137,21 @@ Deno.serve(async (req) => {
           if (retainError) { console.error("member-admin retain expired member:", authUser.id, retainError.message); status = currentStatus; }
         }
         const request = authUser?.app_metadata?.member_plan_request;
+        const payment = paymentById.get(authUser.id) ?? null;
+        const paymentPending = payment?.payment_status === "pending";
         members.push({
           user_id: authUser.id, phone: authUser.phone ?? "", subscription,
-          requested_tier: request?.tier ?? authUser?.user_metadata?.requested_tier ?? "",
-          requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
+          requested_tier: payment?.requested_tier ?? request?.tier ?? authUser?.user_metadata?.requested_tier ?? subscription?.tier ?? "",
+          requested_period: payment?.requested_period ?? request?.period ?? authUser?.user_metadata?.requested_period ?? "",
           created_at: authUser.created_at ?? null,
-          payment_completed: !!authUser?.user_metadata?.payment_completed,
-          depositor_name: authUser?.user_metadata?.depositor_name ?? "",
-          renewal_requested: !!authUser?.user_metadata?.renewal_requested,
+          payment_completed: paymentPending,
+          depositor_name: payment?.depositor_name ?? "",
+          renewal_requested: paymentPending,
+          payment_request_id: payment?.request_id ?? null,
+          payment_status: payment?.payment_status ?? null,
+          declared_amount: payment?.declared_amount ?? null,
+          verified_amount: payment?.verified_amount ?? null,
+          credit_balance: Number(payment?.credit_balance ?? 0),
           member_plan_status: status,
           change_used: !!authUser?.app_metadata?.member_plan_change_used,
           password_reset_requested_at: authUser?.app_metadata?.password_reset_requested_at ?? null,
@@ -166,7 +181,7 @@ Deno.serve(async (req) => {
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
-      const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      const target: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(target)) return reply({ error: "관리자 계정에는 회원용 임시 비밀번호를 발급할 수 없습니다." }, 403);
       if (!target.app_metadata?.password_reset_requested_at) return reply({ error: "비밀번호 분실 신청이 없습니다." }, 409);
@@ -185,7 +200,7 @@ Deno.serve(async (req) => {
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
-      const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      const target: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(target)) return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
 
@@ -218,98 +233,94 @@ Deno.serve(async (req) => {
 
     if (action === "assign") {
       const phone = normalizePhone(body?.phone);
-      const tier = body?.tier;
-      const period = body?.period;
-      const durations: Record<string, number> = {
-        east_month: 1,
-        west_month: 1,
-        south_month: 1,
-        north_month: 1,
-      };
+      const requestId = String(body?.request_id ?? "");
+      const verifiedAmount = Number(body?.verified_amount);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      if (!["east", "west", "south", "north"].includes(tier)) return reply({ error: "회원 구역을 선택해 주세요." }, 400);
-      if (!Object.prototype.hasOwnProperty.call(durations, period) || period !== tier + "_month") {
-        return reply({ error: "동구·서구·남구·북구 월간 이용권만 승인할 수 있습니다." }, 400);
+      if (!requestId) return reply({ error: "회원이 제출한 입금 신청을 선택해 주세요." }, 400);
+      if (!Number.isSafeInteger(verifiedAmount) || verifiedAmount <= 0 || verifiedAmount > 100000000) {
+        return reply({ error: "은행에서 확인한 실제 입금액을 원 단위 숫자로 입력해 주세요." }, 400);
       }
 
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
-      const profile: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      const profile: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(profile)) return reply({ error: "관리자 계정에는 회원권을 배정할 수 없습니다." }, 403);
 
-      const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
-      if (authRecordError || !authRecord?.user) return reply({ error: "회원의 신청 정보를 확인하지 못했습니다." }, 500);
-      const paymentMeta = authRecord.user.user_metadata ?? {};
-      const paymentSubmittedAt = paymentMeta.payment_submitted_at ? new Date(paymentMeta.payment_submitted_at) : null;
-      if (paymentMeta.payment_completed !== true || !String(paymentMeta.depositor_name ?? "").trim() ||
-          !paymentSubmittedAt || Number.isNaN(paymentSubmittedAt.getTime())) {
-        return reply({ error: "회원의 이체 완료 신청이 없습니다. 입금자명과 이체 완료 접수를 먼저 확인해 주세요." }, 409);
-      }
-
-      const now = new Date();
-      const { data: existing, error: existingError } = await admin
-        .from("member_subscriptions").select("starts_at,expires_at,updated_at")
-        .eq("user_id", profile.id).maybeSingle();
-      if (existingError) return reply({ error: "기존 이용권을 확인하지 못했습니다." }, 500);
-      if (existing?.updated_at && paymentSubmittedAt <= new Date(existing.updated_at)) {
-        return reply({ error: "최근 이용권 승인 이후 새 이체 완료 신청이 없습니다. 회원의 새 입금 접수를 확인해 주세요." }, 409);
-      }
-
-      const storedExpiry = existing?.expires_at ? new Date(existing.expires_at) : now;
-      const storedExpiryKst = new Date(storedExpiry.getTime() + 9 * 60 * 60 * 1000);
-      const oldExpiry = existing?.expires_at
-        ? new Date(Date.UTC(
-            storedExpiryKst.getUTCFullYear(),
-            storedExpiryKst.getUTCMonth(),
-            storedExpiryKst.getUTCDate(),
-            0, 0, 0, 0
-          ) - 9 * 60 * 60 * 1000)
-        : now;
-      const extendingActivePeriod = !!existing?.expires_at && oldExpiry > now;
-      const startsAt = extendingActivePeriod && existing?.starts_at ? new Date(existing.starts_at) : now;
-      const months = durations[period];
-      // 만료일 당일 00:00(KST)부터 이용을 차단합니다.
-      const baseDate = extendingActivePeriod ? oldExpiry : now;
-      // 서비스 기준 시간대는 한국(KST, UTC+9)입니다.
-      const kstBaseDate = new Date(baseDate.getTime() + 9 * 60 * 60 * 1000);
-      const targetMonth = new Date(Date.UTC(kstBaseDate.getUTCFullYear(), kstBaseDate.getUTCMonth() + months, 1));
-      const lastDay = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() + 1, 0)).getUTCDate();
-      const expiresAt = new Date(Date.UTC(
-        targetMonth.getUTCFullYear(),
-        targetMonth.getUTCMonth(),
-        Math.min(kstBaseDate.getUTCDate(), lastDay),
-        0, 0, 0, 0
-      ) - 9 * 60 * 60 * 1000);
-
-      const { error: saveError } = await admin.from("member_subscriptions").upsert({
-        user_id: profile.id,
-        tier,
-        starts_at: startsAt.toISOString(),
-        expires_at: expiresAt.toISOString(),
-        updated_by: null,
-        updated_at: now.toISOString(),
-      }, { onConflict: "user_id" });
-      if (saveError) return reply({ error: "회원 등급 저장에 실패했습니다." }, 500);
-      const { error: metadataError } = await admin.auth.admin.updateUserById(profile.id, {
-        app_metadata: {
-          ...(authRecord.user.app_metadata ?? {}),
-          member_plan_activated: true,
-          member_plan_status: "approved",
-          member_plan_request: { tier, period },
-        },
-        user_metadata: {
-          ...(authRecord.user.user_metadata ?? {}),
-          requested_tier: tier,
-          requested_period: period,
-          payment_completed: false,
-          renewal_requested: false,
-          renewal_requested_at: null,
-        },
+      const { data: applied, error: applyError } = await admin.rpc("admin_apply_member_payment", {
+        p_user_id: profile.id,
+        p_request_id: requestId,
+        p_verified_amount: verifiedAmount,
+        p_admin_id: authData.user.id,
       });
-      if (metadataError) return reply({ error: "이용권은 저장됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
+      if (applyError) {
+        console.error("member-admin apply payment:", applyError);
+        return reply({ error: "입금 확인 및 잔액 적용에 실패했습니다: " + applyError.message, code: applyError.code ?? null }, 409);
+      }
 
-      return reply({ success: true, phone, tier, starts_at: startsAt.toISOString(), expires_at: expiresAt.toISOString() });
+      const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
+      if (authRecordError || !authRecord?.user) {
+        return reply({ error: "입금은 기록됐지만 회원 상태를 확인하지 못했습니다. 운영자 확인이 필요합니다." }, 500);
+      }
+
+      if (Number(applied?.applied_months ?? 0) > 0) {
+        const { error: metadataError } = await admin.auth.admin.updateUserById(profile.id, {
+          app_metadata: {
+            ...(authRecord.user.app_metadata ?? {}),
+            member_plan_activated: true,
+            member_plan_status: "approved",
+            member_plan_request: {
+              tier: applied.requested_tier,
+              period: applied.requested_tier + "_month",
+            },
+          },
+          user_metadata: {
+            ...(authRecord.user.user_metadata ?? {}),
+            requested_tier: applied.requested_tier,
+            requested_period: applied.requested_tier + "_month",
+            payment_completed: false,
+            depositor_name: "",
+            payment_submitted_at: null,
+            renewal_requested: false,
+            renewal_requested_at: null,
+          },
+        });
+        if (metadataError) {
+          return reply({ error: "입금과 이용권은 반영됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
+        }
+      } else {
+        const { data: currentSubscription } = await admin.from("member_subscriptions")
+          .select("expires_at").eq("user_id", profile.id).maybeSingle();
+        const stillActive = currentSubscription?.expires_at &&
+          new Date(currentSubscription.expires_at).getTime() > Date.now();
+        if (!stillActive && authRecord.user.app_metadata?.member_plan_status !== "suspended") {
+          const nextStatus = currentSubscription?.expires_at ? "retained" : "pending";
+          const { error: statusError } = await admin.auth.admin.updateUserById(profile.id, {
+            app_metadata: { ...(authRecord.user.app_metadata ?? {}), member_plan_status: nextStatus },
+            user_metadata: {
+              ...(authRecord.user.user_metadata ?? {}),
+              payment_completed: false,
+              depositor_name: "",
+              payment_submitted_at: null,
+              renewal_requested: false,
+              renewal_requested_at: null,
+            },
+          });
+          if (statusError) console.error("member-admin insufficient payment status:", statusError.message);
+        }
+      }
+
+      return reply({
+        success: true,
+        phone,
+        tier: applied?.requested_tier ?? "",
+        applied_months: Number(applied?.applied_months ?? 0),
+        credit_balance: Number(applied?.credit_balance ?? 0),
+        insufficient: !!applied?.insufficient,
+        starts_at: applied?.starts_at ?? null,
+        expires_at: applied?.expires_at ?? null,
+        scheduled_tier_change: !!applied?.scheduled_tier_change,
+      });
     }
 
     return reply({ error: "요청을 확인해 주세요." }, 400);
