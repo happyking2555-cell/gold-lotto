@@ -303,7 +303,8 @@ function adminMemberMarkup(m,index){
  const start=sub?.starts_at?new Date(sub.starts_at).toLocaleDateString('ko-KR'):'-';
  const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'-';
  const tier=m.requested_tier||sub?.tier||'';
- const tierName=names[tier]||'미정';
+ const currentTier=sub?.tier||tier;
+ const tierName=(names[currentTier]||'미정')+(sub?.next_tier?' → '+(names[sub.next_tier]||sub.next_tier):'');
  const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='retained'?'retained':m.member_plan_status==='suspended'?'suspended':'pending';
  const phone=String(m.phone||'').replace(/[^0-9+]/g,'');
  const depositor=escapeAdminText(m.depositor_name||'-');
