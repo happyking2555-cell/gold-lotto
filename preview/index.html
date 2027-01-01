@@ -973,13 +973,13 @@ pickUI();renderAll();renderMyNumbers();renderAdvancedRounds();syncLatest();
  };
  window.setPreviewRole=function(role){
   const isAdmin=role==='admin',tier=['east','west','south','north'].includes(role)?role:'';
-  window.currentMember=isAdmin?{id:'preview-admin',app_metadata:{role:'admin'}}:tier?{id:'preview-'+tier,app_metadata:{member_plan_status:'approved'},user_metadata:{}}:null;
-  window.currentSubscription=tier?{tier,starts_at:'2027-01-01T00:00:00+09:00',expires_at:'2027-02-01T00:00:00+09:00'}:isAdmin?{tier:'north',starts_at:'2027-01-01T00:00:00+09:00',expires_at:'2099-01-01T00:00:00+09:00'}:null;
-  window.memberPeriodRecord=window.currentSubscription;
-  window.membershipAccessReady=true;window.membershipAccessError=false;
+  currentMember=isAdmin?{id:'preview-admin',app_metadata:{role:'admin'}}:tier?{id:'preview-'+tier,app_metadata:{member_plan_status:'approved'},user_metadata:{}}:null;
+  currentSubscription=tier?{tier,starts_at:'2027-01-01T00:00:00+09:00',expires_at:'2027-02-01T00:00:00+09:00'}:isAdmin?{tier:'north',starts_at:'2027-01-01T00:00:00+09:00',expires_at:'2099-01-01T00:00:00+09:00'}:null;
+  memberPeriodRecord=currentSubscription;
+  membershipAccessReady=true;membershipAccessError=false;
   document.body.classList.add('membership-ready');
   document.body.classList.toggle('admin-session',isAdmin);
-  ['home','middle','advanced','special','central','me'].forEach(name=>{const t=document.querySelector('.tab[data-tab="'+name+'"]');if(t)t.style.display=isAdmin||name==='central'||name==='me'||name===panelNames[tier]||(['west','south','north'].includes(tier)&&['home','middle','advanced','special'].indexOf(name)<=['east','west','south','north'].indexOf(tier))?'':'none';});
+  ['home','middle','advanced','special','central','me'].forEach(name=>{const t=document.querySelector('.tab[data-tab="'+name+'"]');if(t)t.style.display=isAdmin||name==='central'||name===panelNames[tier]||(!tier&&!isAdmin&&['home','middle','advanced','special'].includes(name))?'':'none';});
   const adminTab=document.getElementById('adminTab');if(adminTab)adminTab.style.display=isAdmin?'':'none';
   const adminTools=document.getElementById('adminTools');if(adminTools)adminTools.classList.toggle('hidden',!isAdmin);
   const memberInfo=document.getElementById('memberPeriodInfo');
