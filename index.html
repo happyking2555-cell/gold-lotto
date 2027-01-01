@@ -302,10 +302,10 @@ function adminMemberMarkup(m,index){
  const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'-';
  const tier=m.requested_tier||sub?.tier||'';
  const tierName=names[tier]||'미정';
- const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='suspended'?'suspended':'pending';
+ const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='retained'?'retained':m.member_plan_status==='suspended'?'suspended':'pending';
  const phone=String(m.phone||'').replace(/[^0-9+]/g,'');
  const depositor=escapeAdminText(m.depositor_name||'-');
- const statusCell=status==='approved'?(m.payment_completed?'<span class="admin-status-btn">연장 입금 접수</span>':'<span class="admin-status-done">승인 완료</span>'):status==='suspended'?'<span class="admin-status-btn">이용 정지</span>':(m.payment_completed&&m.requested_period&&m.requested_tier?'<button type="button" class="admin-status-btn" onclick="approveAdminMember(\''+phone+'\',\''+m.requested_tier+'\',\''+m.requested_period+'\')">승인 대기</button>':'<span class="admin-status-btn">입금 대기</span>');
+ const statusCell=status==='approved'?(m.payment_completed?'<span class="admin-status-btn">연장 입금 접수</span>':'<span class="admin-status-done">승인 완료</span>'):status==='retained'?'<span class="admin-status-btn">보존 · 기간 만료</span>':status==='suspended'?'<span class="admin-status-btn">이용 정지</span>':(m.payment_completed&&m.requested_period&&m.requested_tier?'<button type="button" class="admin-status-btn" onclick="approveAdminMember(\''+phone+'\',\''+m.requested_tier+'\',\''+m.requested_period+'\')">승인 대기</button>':'<span class="admin-status-btn">입금 대기</span>');
  const resetButton=m.password_reset_requested_at?'<button type="button" class="btn goldbtn" onclick="issueAdminTempPassword(\''+phone+'\')">임시 비밀번호 발급</button>':'';
  const suspendButton='<button type="button" class="btn light" onclick="setAdminMemberAccess(\''+phone+'\',\''+(status==='suspended'?'restore':'suspend')+'\')">'+(status==='suspended'?'이용 재개':'이용 정지')+'</button>';
  const more='<details><summary>관리</summary><div class="admin-more">'+resetButton+'<button type="button" class="btn light" onclick="prepareAdminMember(\''+phone+'\',\''+(tier||'beginner')+'\')">회원권 선택</button>'+suspendButton+'</div></details>';
@@ -521,7 +521,7 @@ async function refreshMembershipAccess(user){
   membershipAccessReady=true;setMemberTabAccess();updateMemberPeriodInfo();
   authMessage('회원 신청이 반려되었습니다. 운영자에게 문의해 주세요.','login');openPanel('login');return;
  }
- if(user.app_metadata?.member_plan_status!=='approved'){
+ if(!['approved','retained'].includes(user.app_metadata?.member_plan_status)){
   membershipAccessReady=true;setMemberTabAccess();preparePaymentPanel(user);
   document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
   updateMemberPeriodInfo('pending');
