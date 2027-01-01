@@ -478,7 +478,7 @@ function preparePaymentPanel(user){
  if(tierInput&&['east','west','south','north'].includes(selected))tierInput.value=selected;
  if(input)input.value='';
  const fees={east:5000,west:10000,south:50000,north:100000};
- if(amountInput&&!amountInput.value)amountInput.value=String(fees[tierInput?.value||selected]||5000);
+ if(amountInput)amountInput.value=String(fees[tierInput?.value||selected]||5000);
  if(button)button.disabled=false;
  if(status)status.textContent='';
 }
@@ -498,11 +498,18 @@ function scheduleMembershipExpiry(){
   membershipAccessReady=true;
   membershipAccessError=false;
   setMemberTabAccess();
-  preparePaymentPanel(currentMember);
-  document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
-  updateMemberPeriodInfo('expired');
-  authMessage('이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 이용할 수 있습니다.','login');
-  openPanel('signup');
+  // A tier change approved in advance becomes effective at the old expiry.
+  // Ask the server to promote the scheduled period before showing renewal.
+  supabaseClient.functions.invoke('member-auth',{body:{action:'check_session'}}).then(async result=>{
+   if(result.error)return;
+   const latest=await supabaseClient.auth.getUser();
+   if(latest.data?.user){await refreshMembershipAccess(latest.data.user);return;}
+   preparePaymentPanel(currentMember);
+   document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
+   updateMemberPeriodInfo('expired');
+   authMessage('이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 이용할 수 있습니다.','login');
+   openPanel('signup');
+  }).catch(error=>console.error('membership expiry refresh:',error));
  };
  membershipExpiryTimer=setTimeout(checkExpiry,Math.min(Math.max(1,expiresAt-Date.now()),86400000));
 }
