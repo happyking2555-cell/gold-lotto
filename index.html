@@ -719,7 +719,7 @@ $('adminAssign')?.addEventListener('click',async()=>{
 $('adminRefresh')?.addEventListener('click',refreshAdminMembers);
 $('adminTier')?.addEventListener('change',()=>{
  const tier=$('adminTier').value, period=$('adminPeriod');
- period.value=({beginner:'beginner_month',middle:'middle_year',advanced:'advanced_year',east:'east_month',west:'west_month',south:'south_month',north:'north_month'})[tier]||'east_month';
+ period.value=({east:'east_month',west:'west_month',south:'south_month',north:'north_month'})[tier]||'east_month';
 });
 $('adminPeriod')?.addEventListener('change',()=>{
  const p=$('adminPeriod').value;
