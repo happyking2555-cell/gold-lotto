@@ -320,7 +320,7 @@ function adminMemberMarkup(m,index){
 }
 async function approveAdminMember(phone,tier,period){
  if(!adminAuthenticated)return;
- if(!window.confirm(({beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+' 이용권을 승인하거나 기존 이용기간에 이어 연장하시겠습니까?'))return;
+ if(!window.confirm('은행 거래내역에서 입금자명과 금액을 직접 확인하셨습니까? 확인한 경우에만 '+({beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+' 이용권을 승인·연장해 주세요.'))return;
  const box=document.getElementById('adminStatus');
  if(box)box.textContent='입금 확인 및 회원권 승인 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period});
@@ -710,6 +710,7 @@ $('adminAssign')?.addEventListener('click',async()=>{
  const phone=$('adminPhone').value;
  const tier=$('adminTier').value;
  const period=$('adminPeriod').value;
+ if(!window.confirm('은행 거래내역에서 입금자명과 금액을 직접 확인하셨습니까? 확인한 경우에만 승인·연장해 주세요.'))return;
  $('adminStatus').textContent='회원 이용권을 저장하는 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period});
  if(error||!data?.success){$('adminStatus').textContent='실패: '+(error?.message||data?.error||'저장 오류');return;}
