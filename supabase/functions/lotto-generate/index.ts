@@ -99,19 +99,26 @@ function generateStandard(options: any, draws: Array<{ round: number; nums: numb
   }
   return output;
 }
-function generateFrequency(options: any, draws: Array<{ round: number; nums: number[] }>) {
-  const windowSize = Number(options.windowSize);
-  const hotCount = Number(options.hotCount), warmCount = Number(options.warmCount), coldCount = Number(options.coldCount);
+function analyzeFrequency(windowSize: number, draws: Array<{ round: number; nums: number[] }>) {
   if (![10, 15, 20, 25, 30].includes(windowSize)) throw new Error("분석 회차 범위를 확인해 주세요.");
-  if ([hotCount, warmCount, coldCount].some((n) => !Number.isInteger(n) || n < 0 || n > 6) ||
-      hotCount + warmCount + coldCount > 6) throw new Error("핫·미지근·미출수 선택 개수를 확인해 주세요.");
   const selectedDraws = draws.slice(0, windowSize);
   if (!selectedDraws.length) throw new Error("빈도분석을 하려면 당첨번호 자료가 필요합니다.");
   const freq = Array(46).fill(0);
   selectedDraws.forEach((draw) => draw.nums.forEach((n) => freq[n]++));
-  const hotPool = Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => freq[n] >= 3);
-  const warmPool = Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => freq[n] >= 1 && freq[n] <= 2);
-  const coldPool = Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => freq[n] === 0);
+  return {
+    hotPool: Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => freq[n] >= 3),
+    warmPool: Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => freq[n] >= 1 && freq[n] <= 2),
+    coldPool: Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => freq[n] === 0),
+    windowSize: selectedDraws.length,
+  };
+}
+function generateFrequency(options: any, draws: Array<{ round: number; nums: number[] }>) {
+  const windowSize = Number(options.windowSize);
+  const hotCount = Number(options.hotCount), warmCount = Number(options.warmCount), coldCount = Number(options.coldCount);
+  if ([hotCount, warmCount, coldCount].some((n) => !Number.isInteger(n) || n < 0 || n > 6) ||
+      hotCount + warmCount + coldCount > 6) throw new Error("핫·미지근·미출수 선택 개수를 확인해 주세요.");
+  const analysis = analyzeFrequency(windowSize, draws);
+  const { hotPool, warmPool, coldPool } = analysis;
   if ((hotCount && hotPool.length < hotCount) || (warmCount && warmPool.length < warmCount) ||
       (coldCount && coldPool.length < coldCount)) throw new Error("선택한 분류에서 필요한 수를 고를 수 없습니다. 빈도분석 조건을 확인해 주세요.");
   const sets: number[][] = [], hotSets: number[][] = [], warmSets: number[][] = [], coldSets: number[][] = [];
@@ -124,7 +131,7 @@ function generateFrequency(options: any, draws: Array<{ round: number; nums: num
     sets.push([...chosen, ...rest.slice(0, 6 - chosen.length)].sort((a, b) => a - b));
     hotSets.push(hot); warmSets.push(warm); coldSets.push(cold);
   }
-  return { sets, hotSets, warmSets, coldSets, hotPool, warmPool, coldPool, windowSize: selectedDraws.length };
+  return { sets, hotSets, warmSets, coldSets, ...analysis };
 }
 function generateSouthFilter(options: any) {
   const min = Number(options.min), max = Number(options.max);
@@ -221,7 +228,10 @@ Deno.serve(async (req) => {
     }
 
     let result: any;
-    if (methodKey === "west_standard_combination") {
+    if (methodKey === "east_frequency_recommendation" && body?.action === "analyze") {
+      const draws = validDraws(body?.draws ?? []);
+      result = analyzeFrequency(Number(options.windowSize), draws);
+    } else if (methodKey === "west_standard_combination") {
       const draws = validDraws(body?.draws ?? []);
       const count = Number(options.count);
       if (![5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].includes(count)) {
