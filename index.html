@@ -366,7 +366,7 @@ function updateMemberPeriodInfo(state){
   if(renewButton)renewButton.classList.add('hidden');
   return;
  }
- const sub=memberPeriodRecord,tierName=({beginner:'초급',middle:'중급',advanced:'고급'}[sub.tier]||'회원');
+ const sub=memberPeriodRecord,tierName=({beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'}[sub.tier]||'회원');
  const start=formatMemberDate(sub.starts_at),expiry=formatMemberDate(sub.expires_at);
  const remaining=Math.ceil((getMembershipExpiryTime(sub.expires_at)-Date.now())/86400000);
  const renewalRequested=!!currentMember?.user_metadata?.renewal_requested;
@@ -478,14 +478,14 @@ async function refreshMembershipAccess(user){
  currentSubscription=data&&new Date(data.starts_at)<=now&&getMembershipExpiryTime(data.expires_at)>now?data:null;
  if(currentSubscription)scheduleMembershipExpiry();
  if(currentSubscription){
-  const target=currentSubscription.tier==='advanced'?'advanced':currentSubscription.tier==='middle'?'middle':'home';
+  const target=({beginner:'home',middle:'middle',advanced:'advanced',east:'home',west:'middle',south:'advanced',north:'special'})[currentSubscription.tier]||'home';
   const remaining=Math.ceil((getMembershipExpiryTime(currentSubscription.expires_at)-now.getTime())/86400000);
   const renewal=remaining<=7;
   const panel=document.getElementById('paymentAfterSignup');
   if(panel)panel.classList.toggle('hidden',!renewal);
   if(renewal)preparePaymentPanel(user);
   updateMemberPeriodInfo();
-  const notice='회원권 승인 완료 · '+({beginner:'초급',middle:'중급',advanced:'고급'}[currentSubscription.tier]||'회원')+' 이용이 가능합니다.';
+  const notice='회원권 승인 완료 · '+({beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'}[currentSubscription.tier]||'회원')+' 이용이 가능합니다.';
   authMessage(notice,'login');authMessage(notice,'signup');setMemberTabAccess();openPanel(target);
  }else if(data&&getMembershipExpiryTime(data.expires_at)<=now){
   preparePaymentPanel(user);document.getElementById('paymentAfterSignup')?.classList.remove('hidden');
@@ -656,18 +656,18 @@ $('adminAssign')?.addEventListener('click',async()=>{
 $('adminRefresh')?.addEventListener('click',refreshAdminMembers);
 $('adminTier')?.addEventListener('change',()=>{
  const tier=$('adminTier').value, period=$('adminPeriod');
- period.value=tier==='beginner'?'beginner_month':tier+'_year';
+ period.value=({beginner:'beginner_month',middle:'middle_year',advanced:'advanced_year',east:'east_month',west:'west_month',south:'south_month',north:'north_month'})[tier]||'east_month';
 });
 $('adminPeriod')?.addEventListener('change',()=>{
  const p=$('adminPeriod').value;
- $('adminTier').value=p.startsWith('beginner')?'beginner':p.startsWith('middle')?'middle':'advanced';
+ $('adminTier').value=({beginner_month:'beginner',middle_year:'middle',advanced_year:'advanced',east_month:'east',west_month:'west',south_month:'south',north_month:'north'})[p]||'east';
 });
 function openPanel(name){
  const isAdmin=currentMember?.app_metadata?.role==='admin';
  const tier=currentSubscription?.tier||'';
  const level={beginner:1,middle:2,advanced:3,east:1,west:2,south:3,north:4};
- const required={home:1,middle:2,advanced:3};
- if(['home','middle','advanced'].includes(name)&&!isAdmin){
+ const required={home:1,middle:2,advanced:3,special:4};
+ if(['home','middle','advanced','special'].includes(name)&&!isAdmin){
   const allowed=membershipAccessReady&&!membershipAccessError&&currentSubscription?(level[tier]||0):0;
   if(allowed<(required[name]||99))name=currentMember?'login':'signup';
  }
