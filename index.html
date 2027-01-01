@@ -170,6 +170,19 @@ function initMemberAuth(){
  supabaseClient=window.supabase.createClient(SUPABASE_URL,key);
  supabaseClient.auth.getSession().then(({data})=>updateMemberUI(data.session?.user||null));
  supabaseClient.auth.onAuthStateChange((_event,session)=>updateMemberUI(session?.user||null));
+ // 다른 기기에서 새로 로그인하면 기존 기기의 세션을 확인해 종료합니다.
+ const verifyActiveSession=async()=>{
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session)return;
+  const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action:'check_session'}});
+  if(error||data?.active!==true){
+   await supabaseClient.auth.signOut();
+   authMessage(data?.error||'로그인 세션이 종료되었습니다. 다시 로그인해 주세요.','login');
+   updateMemberUI(null);
+  }
+ };
+ window.setInterval(verifyActiveSession,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifyActiveSession();});
 }
 async function callMemberAdmin(body){
  if(!supabaseClient)return {error:{message:'Supabase 연결을 확인해 주세요.'}};
