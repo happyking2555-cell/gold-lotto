@@ -28,6 +28,10 @@ function normalizePhone(value: unknown) {
   return "";
 }
 
+function isAdminAccount(user: any): boolean {
+  return user?.app_metadata?.role === "admin";
+}
+
 function tokenSessionId(token: string): string {
   try {
     const payload = token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
@@ -122,6 +126,7 @@ Deno.serve(async (req) => {
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(target)) return reply({ error: "관리자 계정은 회원 정지·복구 대상이 아닙니다." }, 403);
       const nextStatus = action === "suspend" ? "suspended" : (target.app_metadata?.member_plan_activated ? "approved" : "pending");
       const { error } = await admin.auth.admin.updateUserById(target.id, {
         app_metadata: { ...(target.app_metadata ?? {}), member_plan_status: nextStatus },
@@ -137,6 +142,7 @@ Deno.serve(async (req) => {
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(target)) return reply({ error: "관리자 계정에는 회원용 임시 비밀번호를 발급할 수 없습니다." }, 403);
       if (!target.app_metadata?.password_reset_requested_at) return reply({ error: "비밀번호 분실 신청이 없습니다." }, 409);
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
       const random = new Uint8Array(14); crypto.getRandomValues(random);
@@ -155,7 +161,7 @@ Deno.serve(async (req) => {
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
       const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
-      if (target.app_metadata?.role === "admin") return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
+      if (isAdminAccount(target)) return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
 
       // Preserve Central records: do not partially delete a member before auth.users
       // rejects deletion through the central_generated_batches ON DELETE RESTRICT FK.
@@ -204,6 +210,7 @@ Deno.serve(async (req) => {
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const profile: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(profile)) return reply({ error: "관리자 계정에는 회원권을 배정할 수 없습니다." }, 403);
 
       const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
       if (authRecordError || !authRecord?.user) return reply({ error: "회원의 신청 정보를 확인하지 못했습니다." }, 500);
