@@ -468,7 +468,7 @@ function updateMemberPeriodInfo(state){
   textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+' · 이용기간이 만료되었습니다. 재입금 후 운영자 승인 시 다시 이용할 수 있습니다.';
   if(renewButton)renewButton.classList.remove('hidden');
  }else{
-  textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+' · 남은 기간 '+remaining+'일'+(remaining<=7?' · 이용기간 만료 7일 전입니다. 미리 입금하여 연장해 주세요.':'');
+  textBox.textContent=tierName+' 회원권 · 시작일 '+start+' · 만료일 '+expiry+(remaining<=7?' · 만료 '+remaining+'일 전':'');
   if(renewButton)renewButton.classList.toggle('hidden',remaining>7);
  }
 }
