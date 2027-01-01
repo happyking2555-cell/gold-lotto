@@ -21,9 +21,8 @@ function normalizePhone(value: unknown): string {
 }
 
 const validPlans: Record<string, string> = {
-  beginner_month: "beginner",
-  middle_year: "middle",
-  advanced_year: "advanced",
+  beginner_month: "beginner", middle_year: "middle", advanced_year: "advanced",
+  east_month: "east", west_month: "west", south_month: "south", north_month: "north",
 };
 
 Deno.serve(async (req) => {
