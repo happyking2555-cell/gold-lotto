@@ -40,6 +40,19 @@ function tokenSessionId(token: string): string {
   } catch { return ""; }
 }
 
+async function listAllAuthUsers(admin: any) {
+  const users: any[] = [];
+  const perPage = 500;
+  for (let page = 1; page <= 100; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) return { users: null, error };
+    const batch = data?.users ?? [];
+    users.push(...batch);
+    if (batch.length < perPage) return { users, error: null };
+  }
+  return { users, error: new Error("회원 목록이 50,000명을 초과하여 조회를 중단했습니다.") };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "허용되지 않은 요청입니다." }, 405);
@@ -90,9 +103,9 @@ Deno.serve(async (req) => {
     }
 
     if (action === "list") {
-      const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      const { users: authUsers, error: authUsersError } = await listAllAuthUsers(admin);
       if (authUsersError) { console.error("member-admin listUsers:", authUsersError); return reply({ error: "회원 신청 정보를 불러오지 못했습니다: " + authUsersError.message, code: authUsersError.code ?? null }, 500); }
-      const users = (authUsers.users ?? []).filter((u: any) => !!u.phone);
+      const users = (authUsers ?? []).filter((u: any) => !!u.phone);
       const ids = users.map((u: any) => u.id);
       let subscriptions: any[] = [];
       if (ids.length) {
@@ -135,9 +148,9 @@ Deno.serve(async (req) => {
     if (action === "suspend" || action === "restore") {
       const phone = normalizePhone(body?.phone);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
-      const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
+      const target: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(target)) return reply({ error: "관리자 계정은 회원 정지·복구 대상이 아닙니다." }, 403);
       const nextStatus = action === "suspend" ? "suspended" : (target.app_metadata?.member_plan_activated ? "approved" : "pending");
@@ -151,7 +164,7 @@ Deno.serve(async (req) => {
     if (action === "issue_temp_password") {
       const phone = normalizePhone(body?.phone);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
@@ -170,7 +183,7 @@ Deno.serve(async (req) => {
     if (action === "delete") {
       const phone = normalizePhone(body?.phone);
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
       const target: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
@@ -219,7 +232,7 @@ Deno.serve(async (req) => {
         return reply({ error: "동구·서구·남구·북구 월간 이용권만 승인할 수 있습니다." }, 400);
       }
 
-      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
       if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const profile: any = (authUsers.users ?? []).find((u: any) => normalizePhone(u.phone) === phone);
       if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
