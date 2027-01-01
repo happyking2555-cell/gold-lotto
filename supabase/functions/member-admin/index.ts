@@ -102,21 +102,34 @@ Deno.serve(async (req) => {
         subscriptions = data ?? [];
       }
       const byId = new Map(subscriptions.map((s: any) => [s.user_id, s]));
-      return reply({ members: users.map((authUser: any) => {
+      const members = [];
+      for (const authUser of users) {
+        const subscription = byId.get(authUser.id) ?? null;
+        const currentStatus = authUser?.app_metadata?.member_plan_status ?? "pending";
+        const expiryMs = subscription?.expires_at ? new Date(subscription.expires_at).getTime() : 0;
+        let status = currentStatus;
+        if (!isAdminAccount(authUser) && currentStatus === "approved" && expiryMs > 0 && expiryMs <= Date.now()) {
+          status = "retained";
+          const { error: retainError } = await admin.auth.admin.updateUserById(authUser.id, {
+            app_metadata: { ...(authUser.app_metadata ?? {}), member_plan_status: "retained" },
+          });
+          if (retainError) { console.error("member-admin retain expired member:", authUser.id, retainError.message); status = currentStatus; }
+        }
         const request = authUser?.app_metadata?.member_plan_request;
-        return {
-          user_id: authUser.id, phone: authUser.phone ?? "", subscription: byId.get(authUser.id) ?? null,
+        members.push({
+          user_id: authUser.id, phone: authUser.phone ?? "", subscription,
           requested_tier: request?.tier ?? authUser?.user_metadata?.requested_tier ?? "",
           requested_period: request?.period ?? authUser?.user_metadata?.requested_period ?? "",
           created_at: authUser.created_at ?? null,
           payment_completed: !!authUser?.user_metadata?.payment_completed,
           depositor_name: authUser?.user_metadata?.depositor_name ?? "",
           renewal_requested: !!authUser?.user_metadata?.renewal_requested,
-          member_plan_status: authUser?.app_metadata?.member_plan_status ?? "pending",
+          member_plan_status: status,
           change_used: !!authUser?.app_metadata?.member_plan_change_used,
           password_reset_requested_at: authUser?.app_metadata?.password_reset_requested_at ?? null,
-        };
-      }) });
+        });
+      }
+      return reply({ members });
     }
 
     if (action === "suspend" || action === "restore") {
