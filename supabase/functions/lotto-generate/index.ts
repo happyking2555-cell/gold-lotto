@@ -226,7 +226,9 @@ Deno.serve(async (req) => {
     if (!/^[a-z][a-z0-9_]{2,63}$/.test(methodKey)) return reply({ error: "생성 방법 정보를 확인해 주세요." }, 400);
     const { data: method, error: methodError } = await admin.from("central_generation_methods")
       .select("method_key,district").eq("method_key", methodKey).eq("active", true).maybeSingle();
-    if (methodError || !method || (!isAdmin && method.district !== district)) {
+    const methodDistrictIndex = districts.indexOf(String(method?.district ?? ""));
+    const memberDistrictIndex = districts.indexOf(district);
+    if (methodError || !method || (!isAdmin && (methodDistrictIndex < 0 || methodDistrictIndex > memberDistrictIndex))) {
       return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
     }
 
