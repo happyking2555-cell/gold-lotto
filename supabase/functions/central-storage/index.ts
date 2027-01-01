@@ -118,8 +118,9 @@ Deno.serve(async (req) => {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
         return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
       }
-      const { error } = await admin.from("central_generated_batches").delete()
-        .eq("id", id).eq("user_id", user.id);
+      let deleteQuery = admin.from("central_generated_batches").delete().eq("id", id);
+      if (!isAdmin) deleteQuery = deleteQuery.eq("user_id", user.id);
+      const { error } = await deleteQuery;
       if (error) return reply({ error: "중앙 저장 삭제에 실패했습니다: " + error.message }, 500);
       return reply({ success: true });
     }
