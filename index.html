@@ -477,11 +477,16 @@ function preparePaymentPanel(user){
  const aliases={beginner:'east',middle:'west',advanced:'south'};
  const selected=aliases[meta.requested_tier]||meta.requested_tier||currentSubscription?.tier||memberPeriodRecord?.tier||'east';
  if(tierInput&&['east','west','south','north'].includes(selected))tierInput.value=selected;
- if(input)input.value='';
+ if(input)input.value=meta.payment_completed?(meta.depositor_name||''):'';
  const fees={east:5000,west:10000,south:50000,north:100000};
  if(amountInput)amountInput.value=String(fees[tierInput?.value||selected]||5000);
- if(button)button.disabled=false;
- if(status)status.textContent='';
+ if(meta.payment_completed){
+  if(button)button.disabled=true;
+  if(status)status.textContent='입금 신청 접수됨 · 관리자가 실제 입금액을 확인하고 있습니다.';
+ }else{
+  if(button)button.disabled=false;
+  if(status)status.textContent='';
+ }
 }
 function scheduleMembershipExpiry(){
  if(membershipExpiryTimer){clearTimeout(membershipExpiryTimer);membershipExpiryTimer=null;}
