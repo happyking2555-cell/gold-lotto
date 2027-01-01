@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
     const user = authData.user;
-    const isAdmin = user.app_metadata?.role === "admin";
+    const isAdmin = currentUser.app_metadata?.role === "admin";
 
     const adminFetch: typeof fetch = (input, init = {}) => {
       const headers = new Headers(init.headers);
@@ -58,9 +58,12 @@ Deno.serve(async (req) => {
     const presentedSessionId = tokenSessionId(token);
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(user.id);
     const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
-    if (latestAuthError || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+    if (latestAuthError || !latestAuth?.user || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
       return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
+    // Authorization decisions must use the latest server-side account metadata,
+    // not potentially stale app_metadata embedded in the presented JWT.
+    const currentUser = latestAuth.user;
 
     const body = await req.json();
     const action = String(body?.action ?? "");
@@ -68,7 +71,7 @@ Deno.serve(async (req) => {
     if (action === "list") {
       let memberDistrict = "";
       if (!isAdmin) {
-        if (user.app_metadata?.member_plan_status !== "approved" || user.app_metadata?.member_plan_activated !== true) {
+        if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
           return reply({ error: "승인된 회원만 중앙 공간을 이용할 수 있습니다." }, 403);
         }
         const { data: sub, error: subError } = await admin.from("member_subscriptions")
