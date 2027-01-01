@@ -327,21 +327,24 @@ Deno.serve(async (req) => {
           .select("expires_at").eq("user_id", profile.id).maybeSingle();
         const stillActive = currentSubscription?.expires_at &&
           new Date(currentSubscription.expires_at).getTime() > Date.now();
-        if (!stillActive && authRecord.user.app_metadata?.member_plan_status !== "suspended") {
-          const nextStatus = currentSubscription?.expires_at ? "retained" : "pending";
-          const { error: statusError } = await admin.auth.admin.updateUserById(profile.id, {
-            app_metadata: { ...(authRecord.user.app_metadata ?? {}), member_plan_status: nextStatus },
-            user_metadata: {
-              ...(authRecord.user.user_metadata ?? {}),
-              payment_completed: false,
-              depositor_name: "",
-              payment_submitted_at: null,
-              renewal_requested: false,
-              renewal_requested_at: null,
-            },
-          });
-          if (statusError) console.error("member-admin insufficient payment status:", statusError.message);
-        }
+        const currentStatus = authRecord.user.app_metadata?.member_plan_status ?? "pending";
+        const nextStatus = currentStatus === "suspended"
+          ? "suspended"
+          : stillActive
+            ? currentStatus
+            : currentSubscription?.expires_at ? "retained" : "pending";
+        const { error: statusError } = await admin.auth.admin.updateUserById(profile.id, {
+          app_metadata: { ...(authRecord.user.app_metadata ?? {}), member_plan_status: nextStatus },
+          user_metadata: {
+            ...(authRecord.user.user_metadata ?? {}),
+            payment_completed: false,
+            depositor_name: "",
+            payment_submitted_at: null,
+            renewal_requested: false,
+            renewal_requested_at: null,
+          },
+        });
+        if (statusError) console.error("member-admin insufficient payment status:", statusError.message);
       }
 
       return reply({
