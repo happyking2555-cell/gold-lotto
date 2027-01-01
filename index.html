@@ -295,16 +295,16 @@ function adminMemberMarkup(m,index){
  const sub=m.subscription;
  const names={beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'};
  const amounts={east_month:5000,west_month:10000,south_month:50000,north_month:100000};
- const requestedTier=m.requested_tier||sub?.tier||'';const period=m.requested_period||(({beginner:'east_month',middle:'west_month',advanced:'south_month'})[requestedTier]||(['east','west','south','north'].includes(requestedTier)?requestedTier+'_month':''));
+ const requestedTier=m.requested_tier||sub?.next_tier||sub?.tier||'';const currentTier=sub?.tier||requestedTier;const period=sub?.tier?sub.tier+'_month':(m.requested_period||(['east','west','south','north'].includes(requestedTier)?requestedTier+'_month':''));
  const amount=amounts[period]||0;
  const money=(amount?amount.toLocaleString('ko-KR')+'원':'확인 필요')+
-  (m.declared_amount?' · 신청 '+Number(m.declared_amount).toLocaleString('ko-KR')+'원':'')+
+  (m.declared_amount?(m.payment_status==='verified'?' · 확인 '+Number(m.verified_amount||0).toLocaleString('ko-KR')+'원':' · 신청 '+Number(m.declared_amount).toLocaleString('ko-KR')+'원'):'')+
   (Number(m.credit_balance)>0?' · 잔액 '+Number(m.credit_balance).toLocaleString('ko-KR')+'원':'');
  const start=sub?.starts_at?new Date(sub.starts_at).toLocaleDateString('ko-KR'):'-';
  const expiry=sub?.expires_at?new Date(sub.expires_at).toLocaleDateString('ko-KR'):'-';
  const tier=m.requested_tier||sub?.tier||'';
- const currentTier=sub?.tier||tier;
- const tierName=(names[currentTier]||'미정')+(sub?.next_tier?' → '+(names[sub.next_tier]||sub.next_tier):'');
+ const displayTier=sub?.tier||tier;
+ const tierName=(names[displayTier]||'미정')+(sub?.next_tier?' → '+(names[sub.next_tier]||sub.next_tier):'');
  const status=m.member_plan_status==='approved'?'approved':m.member_plan_status==='retained'?'retained':m.member_plan_status==='suspended'?'suspended':'pending';
  const phone=String(m.phone||'').replace(/[^0-9+]/g,'');
  const depositor=escapeAdminText(m.depositor_name||'-');
@@ -398,7 +398,7 @@ async function refreshAdminMembers(){
   const approved=members.filter(m=>!!m.subscription);
   const amountMap={east_month:5000,west_month:10000,south_month:50000,north_month:100000};
   const paidTotal=approved.reduce((sum,m)=>{
-   const requestedTier=m.requested_tier||m.subscription?.tier||'';const p=m.requested_period||(({beginner:'east_month',middle:'west_month',advanced:'south_month'})[requestedTier]||(['east','west','south','north'].includes(requestedTier)?requestedTier+'_month':''));
+   const requestedTier=m.subscription?.tier||m.requested_tier||'';const p=({east:'east_month',west:'west_month',south:'south_month',north:'north_month'})[requestedTier]||m.requested_period||'';
    return sum+(amountMap[p]||0);
   },0);
   if(count)count.textContent=members.length.toLocaleString('ko-KR')+'명';
