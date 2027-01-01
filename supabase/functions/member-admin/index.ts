@@ -161,20 +161,15 @@ Deno.serve(async (req) => {
       const tier = body?.tier;
       const period = body?.period;
       const durations: Record<string, number> = {
-        beginner_month: 1,
-        middle_year: 12,
-        advanced_year: 12,
         east_month: 1,
         west_month: 1,
         south_month: 1,
         north_month: 1,
       };
       if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
-      if (!["beginner", "middle", "advanced", "east", "west", "south", "north"].includes(tier)) return reply({ error: "회원 구역을 선택해 주세요." }, 400);
-      if (!Object.prototype.hasOwnProperty.call(durations, period)) return reply({ error: "이용기간을 확인해 주세요." }, 400);
-      if ((["beginner", "middle", "advanced"].includes(tier) && (tier === "beginner" ? period !== "beginner_month" : period !== `${tier}_year`)) ||
-          (["east", "west", "south", "north"].includes(tier) && period !== `${tier}_month`)) {
-        return reply({ error: "선택한 등급과 이용기간이 맞지 않습니다." }, 400);
+      if (!["east", "west", "south", "north"].includes(tier)) return reply({ error: "회원 구역을 선택해 주세요." }, 400);
+      if (!Object.prototype.hasOwnProperty.call(durations, period) || period !== tier + "_month") {
+        return reply({ error: "동구·서구·남구·북구 월간 이용권만 승인할 수 있습니다." }, 400);
       }
 
       const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
