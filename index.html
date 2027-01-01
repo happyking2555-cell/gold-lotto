@@ -186,13 +186,37 @@ function initMemberAuth(){
 }
 async function callCentralStorage(body){if(!supabaseClient)return {data:null,error:{message:'로그인 상태를 확인해 주세요.'}};return await supabaseClient.functions.invoke('central-storage',{body});}
 function centralEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function submitCentralPending(pending,showAlert=true){
+ const {data,error}=await callCentralStorage({action:'save',request_id:pending.request_id,games:pending.games});
+ if(error||!data?.success)return {ok:false,message:data?.error||error?.message||'다시 시도해 주세요.'};
+ try{const stored=JSON.parse(localStorage.getItem('goldLottoCentralPending')||'null');if(stored?.request_id===pending.request_id)localStorage.removeItem('goldLottoCentralPending');}catch(e){}
+ await loadCentralBatches();
+ if(showAlert)alert(pending.label+' · 중앙 저장 '+Number(data.saved_games??pending.games.length)+'게임 완료\n전체 '+Number(data.member_total_games??0)+'/100게임');
+ return {ok:true,data};
+}
 async function saveCentralGames(games,sourceLabel){
  if(!Array.isArray(games)||!games.length)return false;
  if(!currentMember||currentMember.app_metadata?.role==='admin'||!membershipDistrict()){alert('승인된 회원 계정으로 로그인해 주세요.');return false;}
  const normalized=games.map(g=>Array.isArray(g)?[...g].sort((a,b)=>a-b):g);
- const {data,error}=await callCentralStorage({action:'save',request_id:crypto.randomUUID(),games:normalized});
- if(error||!data?.success){alert('중앙 저장 실패: '+(data?.error||error?.message||'다시 시도해 주세요.'));return false;}
- await loadCentralBatches();alert(sourceLabel+' · 중앙 저장 '+Number(data.saved_games??games.length)+'게임 완료\n전체 '+Number(data.member_total_games??0)+'/100게임');return true;
+ let pending=null;
+ try{pending=JSON.parse(localStorage.getItem('goldLottoCentralPending')||'null');}catch(e){pending=null;}
+ if(pending?.request_id){
+  if(JSON.stringify(pending.games)!==JSON.stringify(normalized)){
+   const previous=await submitCentralPending(pending,false);
+   if(!previous.ok){alert('이전 중앙 저장 요청이 아직 완료되지 않았습니다. 먼저 기존 요청을 다시 처리해 주세요.\n'+previous.message);return false;}
+  }else{
+   const retried=await submitCentralPending(pending,false);
+   if(!retried.ok){alert('중앙 저장 대기 중입니다. 연결을 확인한 뒤 다시 저장 버튼을 눌러 주세요.\n'+retried.message);return false;}
+   alert(sourceLabel+' · 이전 저장 요청 확인 완료\n전체 '+Number(retried.data.member_total_games??0)+'/100게임');return true;
+  }
+ }
+ const next={request_id:crypto.randomUUID(),games:normalized,label:sourceLabel};
+ try{localStorage.setItem('goldLottoCentralPending',JSON.stringify(next));}
+ catch(e){alert('중앙 저장 대기 정보를 보관하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');return false;}
+ const result=await submitCentralPending(next,false);
+ if(!result.ok){alert('중앙 저장이 아직 완료되지 않았습니다. 저장 요청은 이 브라우저에 보관했습니다. 다시 시도해 주세요.\n'+result.message);return false;}
+ alert(sourceLabel+' · 중앙 저장 '+Number(result.data.saved_games??games.length)+'게임 완료\n전체 '+Number(result.data.member_total_games??0)+'/100게임');
+ return true;
 }
 async function loadCentralBatches(){
  const status=document.getElementById('centralStatus'),list=document.getElementById('centralBatchList');if(!status||!list)return;
@@ -718,6 +742,7 @@ function openPanel(name){
   });
  }
  document.querySelectorAll('.auth-top-btn').forEach(x=>x.classList.toggle('primary',x.dataset.tab===name));
+ if(name==='central')loadCentralBatches();
 }
 document.querySelectorAll('.tab,.auth-top-btn').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.tab)));
 const palace=n=>(n-1)%9+1;
