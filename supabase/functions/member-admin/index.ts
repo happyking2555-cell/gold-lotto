@@ -1,16 +1,25 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const allowedOrigins = new Set([
+  "https://gold-lotto.kr",
+  "https://happyking2555-cell.github.io",
+]);
+function corsHeaders(origin: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
 
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
+function reply(body: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json" },
   });
+}
 
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -54,8 +63,14 @@ async function listAllAuthUsers(admin: any) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return reply({ error: "허용되지 않은 요청입니다." }, 405);
+  const origin = req.headers.get("Origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return new Response("origin not allowed", { status: 403, headers: { "Vary": "Origin" } });
+  }
+  const respond = (body: unknown, status = 200) => reply(body, status, origin);
+
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
+  if (req.method !== "POST") return respond({ error: "허용되지 않은 요청입니다." }, 405);
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
@@ -63,11 +78,11 @@ Deno.serve(async (req) => {
       (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? ""; } catch { return ""; } })();
     const authorization = req.headers.get("Authorization") ?? "";
     const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!url || !anonKey || !accessToken) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+    if (!url || !anonKey || !accessToken) return respond({ error: "로그인 세션을 확인해 주세요." }, 401);
     const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
     if (authError || !authData.user || authData.user.app_metadata?.role !== "admin") {
-      return reply({ error: "관리자 권한이 없습니다." }, 403);
+      return respond({ error: "관리자 권한이 없습니다." }, 403);
     }
     const body = await req.json();
     const action = body?.action;
@@ -80,7 +95,7 @@ Deno.serve(async (req) => {
         serviceKey = "";
       }
     }
-    if (!url || !serviceKey) return reply({ error: "서버 설정을 확인해 주세요." }, 500);
+    if (!url || !serviceKey) return respond({ error: "서버 설정을 확인해 주세요." }, 500);
 
     // Supabase sb_secret keys are not JWTs. Send the service key as apikey
     // only, matching the working member-auth function.
@@ -99,18 +114,18 @@ Deno.serve(async (req) => {
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(authData.user.id);
     const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
     if (latestAuthError || !latestAuth?.user || latestAuth.user.app_metadata?.role !== "admin") {
-      return reply({ error: "현재 관리자 권한이 없습니다." }, 403);
+      return respond({ error: "현재 관리자 권한이 없습니다." }, 403);
     }
     if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
-      return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+      return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
     if (latestAuth.user.app_metadata?.must_change_password === true) {
-      return reply({ error: "임시 비밀번호를 변경한 뒤 관리자 기능을 이용해 주세요." }, 403);
+      return respond({ error: "임시 비밀번호를 변경한 뒤 관리자 기능을 이용해 주세요." }, 403);
     }
 
     if (action === "list") {
       const { users: authUsers, error: authUsersError } = await listAllAuthUsers(admin);
-      if (authUsersError) { console.error("member-admin listUsers:", authUsersError); return reply({ error: "회원 신청 정보를 불러오지 못했습니다: " + authUsersError.message, code: authUsersError.code ?? null }, 500); }
+      if (authUsersError) { console.error("member-admin listUsers:", authUsersError); return respond({ error: "회원 신청 정보를 불러오지 못했습니다: " + authUsersError.message, code: authUsersError.code ?? null }, 500); }
       const users = (authUsers ?? []).filter((u: any) => !!u.phone);
       const ids = users.map((u: any) => u.id);
       let subscriptions: any[] = [];
@@ -122,13 +137,13 @@ Deno.serve(async (req) => {
           .in("user_id", batchIds);
         if (subscriptionError) {
           console.error("member-admin subscriptions:", subscriptionError);
-          return reply({ error: "회원 이용권 정보를 불러오지 못했습니다: " + subscriptionError.message, code: subscriptionError.code ?? null }, 500);
+          return respond({ error: "회원 이용권 정보를 불러오지 못했습니다: " + subscriptionError.message, code: subscriptionError.code ?? null }, 500);
         }
         subscriptions.push(...(subscriptionRows ?? []));
         const { data: paymentRows, error: paymentSummaryError } = await admin.rpc("get_member_payment_summary", { p_user_ids: batchIds });
         if (paymentSummaryError) {
           console.error("member-admin payment summary:", paymentSummaryError);
-          return reply({ error: "회원 입금 신청 및 잔액을 불러오지 못했습니다: " + paymentSummaryError.message }, 500);
+          return respond({ error: "회원 입금 신청 및 잔액을 불러오지 못했습니다: " + paymentSummaryError.message }, 500);
         }
         paymentSummaries.push(...(paymentRows ?? []));
       }
@@ -184,34 +199,34 @@ Deno.serve(async (req) => {
           password_reset_requested_at: authUser?.app_metadata?.password_reset_requested_at ?? null,
         });
       }
-      return reply({ members });
+      return respond({ members });
     }
 
     if (action === "suspend" || action === "restore") {
       const phone = normalizePhone(body?.phone);
-      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      if (!phone) return respond({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
-      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      if (usersError) return respond({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const target: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
-      if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
-      if (isAdminAccount(target)) return reply({ error: "관리자 계정은 회원 정지·복구 대상이 아닙니다." }, 403);
+      if (!target) return respond({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(target)) return respond({ error: "관리자 계정은 회원 정지·복구 대상이 아닙니다." }, 403);
       const nextStatus = action === "suspend" ? "suspended" : (target.app_metadata?.member_plan_activated ? "approved" : "pending");
       const { error } = await admin.auth.admin.updateUserById(target.id, {
         app_metadata: { ...(target.app_metadata ?? {}), member_plan_status: nextStatus },
       });
-      if (error) return reply({ error: "회원 상태 변경에 실패했습니다." }, 500);
-      return reply({ success: true, phone, status: nextStatus });
+      if (error) return respond({ error: "회원 상태 변경에 실패했습니다." }, 500);
+      return respond({ success: true, phone, status: nextStatus });
     }
 
     if (action === "issue_temp_password") {
       const phone = normalizePhone(body?.phone);
-      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      if (!phone) return respond({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
-      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      if (usersError) return respond({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const target: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
-      if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
-      if (isAdminAccount(target)) return reply({ error: "관리자 계정에는 회원용 임시 비밀번호를 발급할 수 없습니다." }, 403);
-      if (!target.app_metadata?.password_reset_requested_at) return reply({ error: "비밀번호 분실 신청이 없습니다." }, 409);
+      if (!target) return respond({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(target)) return respond({ error: "관리자 계정에는 회원용 임시 비밀번호를 발급할 수 없습니다." }, 403);
+      if (!target.app_metadata?.password_reset_requested_at) return respond({ error: "비밀번호 분실 신청이 없습니다." }, 409);
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
       const random = new Uint8Array(14); crypto.getRandomValues(random);
       const temporaryPassword = Array.from(random, value => alphabet[value % alphabet.length]).join("");
@@ -225,17 +240,17 @@ Deno.serve(async (req) => {
           gold_active_session_id: crypto.randomUUID(),
         },
       });
-      if (error) return reply({ error: "임시 비밀번호 발급에 실패했습니다." }, 500);
-      return reply({ success: true, phone, temporary_password: temporaryPassword });
+      if (error) return respond({ error: "임시 비밀번호 발급에 실패했습니다." }, 500);
+      return respond({ success: true, phone, temporary_password: temporaryPassword });
     }
     if (action === "delete") {
       const phone = normalizePhone(body?.phone);
-      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      if (!phone) return respond({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
-      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
+      if (usersError) return respond({ error: "회원 목록을 조회하지 못했습니다: " + usersError.message }, 500);
       const target: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
-      if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
-      if (isAdminAccount(target)) return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
+      if (!target) return respond({ error: "해당 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(target)) return respond({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
 
       // The auth.users foreign keys for profiles, subscriptions, consent records,
       // and Central batches are configured to cascade. Delete the Auth user once
@@ -245,9 +260,9 @@ Deno.serve(async (req) => {
       const { error: deleteError } = await admin.auth.admin.deleteUser(target.id);
       if (deleteError) {
         console.error("member-admin delete user:", deleteError);
-        return reply({ error: "회원 계정 삭제에 실패했습니다: " + deleteError.message }, 500);
+        return respond({ error: "회원 계정 삭제에 실패했습니다: " + deleteError.message }, 500);
       }
-      return reply({ success: true, phone, status: "deleted" });
+      return respond({ success: true, phone, status: "deleted" });
     }
 
     if (action === "assign") {
@@ -256,25 +271,25 @@ Deno.serve(async (req) => {
       const requestedTier = String(body?.tier ?? "");
       const requestedPeriod = String(body?.period ?? "");
       const verifiedAmount = Number(body?.verified_amount);
-      if (!phone) return reply({ error: "휴대폰 번호를 확인해 주세요." }, 400);
+      if (!phone) return respond({ error: "휴대폰 번호를 확인해 주세요." }, 400);
       if (!Number.isSafeInteger(verifiedAmount) || verifiedAmount <= 0 || verifiedAmount > 100000000) {
-        return reply({ error: "은행에서 확인한 실제 입금액을 원 단위 숫자로 입력해 주세요." }, 400);
+        return respond({ error: "은행에서 확인한 실제 입금액을 원 단위 숫자로 입력해 주세요." }, 400);
       }
 
       const { users: authUsers, error: usersError } = await listAllAuthUsers(admin);
-      if (usersError) return reply({ error: "회원 목록을 조회하지 못했습니다." }, 500);
+      if (usersError) return respond({ error: "회원 목록을 조회하지 못했습니다." }, 500);
       const profile: any = (authUsers ?? []).find((u: any) => normalizePhone(u.phone) === phone);
-      if (!profile) return reply({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
-      if (isAdminAccount(profile)) return reply({ error: "관리자 계정에는 회원권을 배정할 수 없습니다." }, 403);
+      if (!profile) return respond({ error: "해당 번호로 가입한 회원을 찾지 못했습니다." }, 404);
+      if (isAdminAccount(profile)) return respond({ error: "관리자 계정에는 회원권을 배정할 수 없습니다." }, 403);
       if (!requestId) {
         const { data: pendingRequest, error: pendingRequestError } = await admin.from("member_payment_requests")
           .select("id,requested_tier,requested_period").eq("user_id", profile.id).eq("status", "pending")
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if (pendingRequestError) return reply({ error: "회원의 입금 신청을 확인하지 못했습니다." }, 500);
-        if (!pendingRequest) return reply({ error: "회원이 제출한 입금 신청이 없습니다." }, 409);
+        if (pendingRequestError) return respond({ error: "회원의 입금 신청을 확인하지 못했습니다." }, 500);
+        if (!pendingRequest) return respond({ error: "회원이 제출한 입금 신청이 없습니다." }, 409);
         if ((requestedTier && requestedTier !== pendingRequest.requested_tier) ||
             (requestedPeriod && requestedPeriod !== pendingRequest.requested_period)) {
-          return reply({ error: "회원이 신청한 회원권과 관리자가 선택한 회원권이 다릅니다. 회원 신청 등급을 기준으로 승인해 주세요." }, 409);
+          return respond({ error: "회원이 신청한 회원권과 관리자가 선택한 회원권이 다릅니다. 회원 신청 등급을 기준으로 승인해 주세요." }, 409);
         }
         requestId = pendingRequest.id;
       }
@@ -287,12 +302,12 @@ Deno.serve(async (req) => {
       });
       if (applyError) {
         console.error("member-admin apply payment:", applyError);
-        return reply({ error: "입금 확인 및 잔액 적용에 실패했습니다: " + applyError.message, code: applyError.code ?? null }, 409);
+        return respond({ error: "입금 확인 및 잔액 적용에 실패했습니다: " + applyError.message, code: applyError.code ?? null }, 409);
       }
 
       const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
       if (authRecordError || !authRecord?.user) {
-        return reply({ error: "입금은 기록됐지만 회원 상태를 확인하지 못했습니다. 운영자 확인이 필요합니다." }, 500);
+        return respond({ error: "입금은 기록됐지만 회원 상태를 확인하지 못했습니다. 운영자 확인이 필요합니다." }, 500);
       }
 
       if (Number(applied?.applied_months ?? 0) > 0) {
@@ -318,7 +333,7 @@ Deno.serve(async (req) => {
           },
         });
         if (metadataError) {
-          return reply({ error: "입금과 이용권은 반영됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
+          return respond({ error: "입금과 이용권은 반영됐지만 회원 상태 갱신에 실패했습니다. 운영자 확인이 필요합니다." }, 500);
         }
       } else {
         const { data: currentSubscription } = await admin.from("member_subscriptions")
@@ -345,7 +360,7 @@ Deno.serve(async (req) => {
         if (statusError) console.error("member-admin insufficient payment status:", statusError.message);
       }
 
-      return reply({
+      return respond({
         success: true,
         phone,
         tier: applied?.requested_tier ?? "",
@@ -359,9 +374,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    return reply({ error: "요청을 확인해 주세요." }, 400);
+    return respond({ error: "요청을 확인해 주세요." }, 400);
   } catch (error) {
     console.error("member-admin error:", error);
-    return reply({ error: "회원관리 처리 중 오류가 발생했습니다: " + (error instanceof Error ? error.message : String(error)) }, 500);
+    return respond({ error: "회원관리 처리 중 오류가 발생했습니다: " + (error instanceof Error ? error.message : String(error)) }, 500);
   }
 });
