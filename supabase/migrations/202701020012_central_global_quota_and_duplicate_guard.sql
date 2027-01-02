@@ -77,6 +77,13 @@ begin
   select * into v_existing from public.central_generated_batches
    where user_id = p_user_id and request_id = p_request_id;
   if found then
+    -- Reusing a request ID with different content must never be treated as a
+    -- successful retry; otherwise a client could receive a misleading result.
+    if v_existing.district <> p_district
+       or v_existing.method_key <> p_method_key
+       or v_existing.games <> p_games then
+      raise exception '같은 요청 식별자로 다른 내용이 전송되었습니다.' using errcode = '22023';
+    end if;
     select coalesce(sum(game_count),0)::integer into v_total
       from public.central_generated_batches where user_id = p_user_id;
     return jsonb_build_object('success',true,'duplicate_retry',true,
