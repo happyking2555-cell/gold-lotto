@@ -130,3 +130,50 @@ revoke all on function public.gold_lotto_game_key(jsonb) from public, anon, auth
 grant execute on function public.gold_lotto_game_key(jsonb) to service_role;
 revoke all on function public.save_central_generated_batch_v2(uuid,uuid,text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.save_central_generated_batch_v2(uuid,uuid,text,text,jsonb) to service_role;
+
+
+-- Delete one selected game from a batch without disturbing the other saved games.
+create or replace function public.delete_central_generated_game_v1(
+  p_user_id uuid, p_batch_id uuid, p_game_index integer
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_batch public.central_generated_batches%rowtype;
+  v_games jsonb;
+  v_total integer;
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception '서버 삭제 요청만 허용됩니다.' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_batch_id is null or p_game_index is null or p_game_index < 0 then
+    raise exception '삭제할 번호를 확인해 주세요.' using errcode = '22023';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+  select * into v_batch from public.central_generated_batches
+   where id = p_batch_id and user_id = p_user_id for update;
+  if not found then raise exception '저장 묶음을 찾지 못했습니다.' using errcode = 'P0002'; end if;
+  if p_game_index >= jsonb_array_length(v_batch.games) then
+    raise exception '선택한 번호가 목록에 없습니다.' using errcode = '22023';
+  end if;
+  select coalesce(jsonb_agg(value order by ord), '[]'::jsonb)
+    into v_games
+    from jsonb_array_elements(v_batch.games) with ordinality as items(value, ord)
+   where ord - 1 <> p_game_index;
+  if jsonb_array_length(v_games) = 0 then
+    delete from public.central_generated_batches where id = p_batch_id and user_id = p_user_id;
+  else
+    update public.central_generated_batches
+       set games = v_games, game_count = jsonb_array_length(v_games)
+     where id = p_batch_id and user_id = p_user_id;
+  end if;
+  select coalesce(sum(game_count),0)::integer into v_total
+    from public.central_generated_batches where user_id = p_user_id;
+  return jsonb_build_object('success',true,'member_total_games',v_total,
+    'remaining_games',greatest(0,100-v_total),'limit',100);
+end;
+$$;
+revoke all on function public.delete_central_generated_game_v1(uuid,uuid,integer) from public,anon,authenticated;
+grant execute on function public.delete_central_generated_game_v1(uuid,uuid,integer) to service_role;
