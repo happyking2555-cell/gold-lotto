@@ -88,12 +88,12 @@ Deno.serve(async (req) => {
       let query = admin.from("central_generated_batches")
         .select("id,user_id,district,method_key,method_label,games,game_count,created_at")
         .order("created_at", { ascending: false }).limit(500);
-      if (!isAdmin) query = query.eq("user_id", user.id).eq("district", memberDistrict);
+      if (!isAdmin) query = query.eq("user_id", user.id);
       const { data, error } = await query;
       if (error) return reply({ error: "중앙 저장 목록을 불러오지 못했습니다: " + error.message }, 500);
       const batches = data ?? [];
       const total = batches.reduce((sum: number, x: any) => sum + Number(x.game_count || 0), 0);
-      return reply({ success: true, batches, member_total_games: total, limit: 100, district: memberDistrict || null });
+      return reply({ success: true, batches, member_total_games: total, remaining_games: Math.max(0, 100 - total), limit: 100, district: memberDistrict || null });
     }
 
     if (action === "save") {
@@ -164,7 +164,7 @@ Deno.serve(async (req) => {
         return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
       }
       let deleteQuery = admin.from("central_generated_batches").delete().eq("id", id);
-      if (!isAdmin) deleteQuery = deleteQuery.eq("user_id", user.id).eq("district", memberDistrict);
+      if (!isAdmin) deleteQuery = deleteQuery.eq("user_id", user.id);
       const { error } = await deleteQuery;
       if (error) return reply({ error: "중앙 저장 삭제에 실패했습니다: " + error.message }, 500);
       return reply({ success: true });
