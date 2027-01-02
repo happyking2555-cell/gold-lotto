@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     if (!["signup", "login", "reset_request", "change_password", "check_session", "submit_payment", "payment_summary", "withdraw"].includes(action)) {
       return reply({ error: "요청을 확인해 주세요." }, 400);
     }
-    if (!phone && !["change_password", "check_session", "submit_payment", "payment_summary"].includes(action)) {
+    if (!phone && !["change_password", "check_session", "submit_payment", "payment_summary", "withdraw"].includes(action)) {
       return reply({ error: "휴대폰 번호를 확인해 주세요. 010 뒤 8자리를 입력해 주세요." }, 400);
     }
     if (["signup", "login"].includes(action) && password.length < 8) {
