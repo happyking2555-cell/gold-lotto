@@ -238,6 +238,10 @@ async function saveCentralGames(games,sourceLabel,methodKey){
   }
  }
  if(!methodKey){alert('중앙 저장 생성 방법을 확인할 수 없습니다.');return false;}
+ window.centralPickSource=normalized;
+ const picked=await chooseCentralGames(normalized);
+ if(!picked||!picked.length)return false;
+ normalized=picked;
  const next={request_id:crypto.randomUUID(),user_id:currentMember.id,games:normalized,label:sourceLabel,method_key:methodKey};
  try{localStorage.setItem(centralPendingKey(),JSON.stringify(next));}
  catch(e){alert('중앙 저장 대기 정보를 보관하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');return false;}
@@ -256,11 +260,20 @@ async function loadCentralBatches(){
  status.textContent=batches.length?'저장된 번호 '+total+'게임 · 남은 공간 '+remaining+'게임':'아직 중앙에 저장된 조합이 없습니다. 100게임 저장 가능';
  const names={east:'동구',west:'서구',south:'남구',north:'북구'};
  list.innerHTML=batches.map(batch=>{const games=Array.isArray(batch.games)?batch.games:[],stamp=batch.created_at?new Date(batch.created_at).toLocaleString('ko-KR'):'';
- return '<div class="resultset"><div class="row" style="justify-content:space-between"><b>'+centralEscape(names[batch.district]||'구역 미상')+' · '+centralEscape(batch.method_label||'기존 저장 결과')+' · '+Number(batch.game_count||games.length)+'게임</b><button type="button" class="btn danger central-actions" onclick="deleteCentralBatch(\''+centralEscape(batch.id)+'\')">삭제</button></div><p class="sub">'+centralEscape(stamp)+'</p>'+games.map((nums,i)=>'<div class="row" style="justify-content:flex-start;gap:7px;margin:7px 0"><span class="sub" style="width:22px">'+(i+1)+'.</span><div class="balls">'+balls(nums)+'</div><b style="font-size:12px;margin-left:auto">'+nums.reduce((a,n)=>a+n,0)+'</b></div>').join('')+'</div>';}).join('');
+ return '<div class="resultset"><div class="row" style="justify-content:space-between"><b>'+centralEscape(names[batch.district]||'구역 미상')+' · '+centralEscape(batch.method_label||'기존 저장 결과')+' · '+Number(batch.game_count||games.length)+'게임</b><button type="button" class="btn danger central-actions" onclick="deleteCentralBatch(\''+centralEscape(batch.id)+'\')">삭제</button></div><p class="sub">'+centralEscape(stamp)+'</p>'+games.map((nums,i)=>'<div class="row" style="justify-content:flex-start;gap:7px;margin:7px 0"><input type="checkbox" data-central-game="1" data-batch-id="'+centralEscape(batch.id)+'" data-game-index="'+i+'" aria-label="저장 번호 선택"><span class="sub" style="width:22px">'+(i+1)+'.</span><div class="balls">'+balls(nums)+'</div><b style="font-size:12px;margin-left:auto">'+nums.reduce((a,n)=>a+n,0)+'</b></div>').join('')+'</div>';}).join('');
 }
 async function deleteCentralBatch(id){if(!confirm('이 중앙 저장 묶음을 삭제하시겠습니까?'))return;const {data,error}=await callCentralStorage({action:'delete',id});if(error||!data?.success){alert('삭제 실패: '+(data?.error||error?.message||'다시 시도해 주세요.'));return;}await loadCentralBatches();}
+async function deleteSelectedCentralGames(){
+ const selected=[...document.querySelectorAll('#centralBatchList input[data-central-game]:checked')].map(x=>({id:x.dataset.batchId,index:Number(x.dataset.gameIndex)}));
+ if(!selected.length){alert('삭제할 번호를 선택해 주세요.');return;}
+ if(!confirm('선택한 '+selected.length+'게임을 중앙 저장소에서 삭제하시겠습니까?'))return;
+ const groups=new Map();selected.forEach(x=>{if(!groups.has(x.id))groups.set(x.id,[]);groups.get(x.id).push(x.index)});
+ for(const [id,indices] of groups){indices.sort((a,b)=>b-a);for(const index of indices){const {data,error}=await callCentralStorage({action:'delete_game',id,game_index:index});if(error||!data?.success){alert('일부 삭제에 실패했습니다: '+(data?.error||error?.message||'다시 시도해 주세요.'));await loadCentralBatches();return;}}}
+ await loadCentralBatches();
+}
 function printCentral(){document.body.classList.add('central-print');window.print();document.body.classList.remove('central-print');}
 document.getElementById('centralRefresh')?.addEventListener('click',loadCentralBatches);
+document.getElementById('centralDeleteSelected')?.addEventListener('click',deleteSelectedCentralGames);
 document.getElementById('centralPrint')?.addEventListener('click',printCentral);
 async function callMemberAdmin(body){
  if(!supabaseClient)return {error:{message:'Supabase 연결을 확인해 주세요.'}};
