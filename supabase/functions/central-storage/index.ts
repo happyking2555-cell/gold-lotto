@@ -97,17 +97,19 @@ Deno.serve(async (req) => {
     }
 
     if (action === "save") {
-      if (isAdmin) return reply({ error: "관리자 계정에는 회원별 중앙 저장 권한이 연결되어 있지 않습니다." }, 403);
-      if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
+      if (!isAdmin && (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true)) {
         return reply({ error: "승인된 회원만 중앙에 저장할 수 있습니다." }, 403);
       }
-      const { data: subscription, error: subError } = await admin.from("member_subscriptions")
-        .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
-      if (subError || !subscription) return reply({ error: "회원 이용권을 확인하지 못했습니다." }, 403);
-      const tier = String(subscription.tier ?? "");
-      if (!districts.includes(tier)) return reply({ error: "회원 구역 정보가 올바르지 않습니다." }, 403);
-      if (!subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
-        return reply({ error: "이용기간이 만료되어 중앙 저장을 사용할 수 없습니다." }, 403);
+      let tier = "";
+      if (!isAdmin) {
+        const { data: subscription, error: subError } = await admin.from("member_subscriptions")
+          .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+        if (subError || !subscription) return reply({ error: "회원 이용권을 확인하지 못했습니다." }, 403);
+        tier = String(subscription.tier ?? "");
+        if (!districts.includes(tier)) return reply({ error: "회원 구역 정보가 올바르지 않습니다." }, 403);
+        if (!subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
+          return reply({ error: "이용기간이 만료되어 중앙 저장을 사용할 수 없습니다." }, 403);
+        }
       }
       const requestId = String(body?.request_id ?? "");
       const methodKey = String(body?.method_key ?? "");
@@ -122,9 +124,13 @@ Deno.serve(async (req) => {
         .select("method_key,method_label,district").eq("method_key", methodKey).eq("active", true).maybeSingle();
       const methodDistrictIndex = districts.indexOf(String(method?.district ?? ""));
       const memberDistrictIndex = districts.indexOf(tier);
-      if (methodError || !method || methodDistrictIndex < 0 || methodDistrictIndex > memberDistrictIndex) {
+      if (methodError || !method || methodDistrictIndex < 0 ||
+          (!isAdmin && methodDistrictIndex > memberDistrictIndex)) {
         return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
       }
+      // Administrators save under the method's configured district; ordinary
+      // members save under their approved tier and remain cumulatively restricted.
+      const saveDistrict = isAdmin ? String(method.district) : tier;
       if (!Array.isArray(games) || games.length < 1 || games.length > 100) {
         return reply({ error: "한 번에 1~100게임만 저장할 수 있습니다." }, 400);
       }
@@ -136,13 +142,13 @@ Deno.serve(async (req) => {
         }
       }
       const { data, error } = await admin.rpc("save_central_generated_batch_v2", {
-        p_user_id: user.id, p_request_id: requestId, p_district: tier, p_method_key: methodKey, p_games: games,
+        p_user_id: user.id, p_request_id: requestId, p_district: saveDistrict, p_method_key: methodKey, p_games: games,
       });
       if (error) {
         console.error("central-storage save:", error);
         return reply({ error: error.message || "중앙 저장에 실패했습니다." }, 409);
       }
-      return reply({ success: true, district: tier, district_name: districtNames[tier], ...data });
+      return reply({ success: true, district: saveDistrict, district_name: districtNames[saveDistrict], ...data });
     }
 
     if (action === "delete") {
@@ -170,15 +176,16 @@ Deno.serve(async (req) => {
       return reply({ success: true });
     }
     if (action === "delete_game") {
-      if (isAdmin) return reply({ error: "관리자 계정에는 회원별 중앙 저장 권한이 연결되어 있지 않습니다." }, 403);
-      if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
+      if (!isAdmin && (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true)) {
         return reply({ error: "유효한 회원만 중앙 저장 자료를 관리할 수 있습니다." }, 403);
       }
-      const { data: subscription, error: subError } = await admin.from("member_subscriptions")
-        .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
-      if (subError || !subscription || !districts.includes(String(subscription.tier ?? "")) ||
-          !subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
-        return reply({ error: "회원 이용기간이 만료되어 중앙 저장 자료를 변경할 수 없습니다." }, 403);
+      if (!isAdmin) {
+        const { data: subscription, error: subError } = await admin.from("member_subscriptions")
+          .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+        if (subError || !subscription || !districts.includes(String(subscription.tier ?? "")) ||
+            !subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
+          return reply({ error: "회원 이용기간이 만료되어 중앙 저장 자료를 변경할 수 없습니다." }, 403);
+        }
       }
       const id = String(body?.id ?? "");
       const index = Number(body?.game_index);
