@@ -1,14 +1,14 @@
 -- Normalize existing membership deadlines to the start of their displayed KST expiry date.
 -- Preserve the calendar date; only remove any accidental time-of-day component.
 update public.member_subscriptions
-   set expires_at = date_trunc('day', expires_at + interval '9 hours') - interval '9 hours'
+   set expires_at = (date_trunc('day', expires_at AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul')
  where expires_at is not null
-   and expires_at <> date_trunc('day', expires_at + interval '9 hours') - interval '9 hours';
+   and expires_at <> (date_trunc('day', expires_at AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul');
 
 update public.member_subscriptions
-   set next_expires_at = date_trunc('day', next_expires_at + interval '9 hours') - interval '9 hours'
+   set next_expires_at = (date_trunc('day', next_expires_at AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul')
  where next_expires_at is not null
-   and next_expires_at <> date_trunc('day', next_expires_at + interval '9 hours') - interval '9 hours';
+   and next_expires_at <> (date_trunc('day', next_expires_at AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul');
 
 -- Gold Lotto: align server expiry timestamp with KST midnight.
 -- The expiry date is inclusive as a displayed date, but access ends at its start:
@@ -137,14 +137,14 @@ begin
   if found and v_subscription.expires_at is not null and v_subscription.expires_at > v_now then
     v_active := true;
     v_base_expiry := coalesce(v_subscription.next_expires_at, v_subscription.expires_at);
-    v_kst := v_base_expiry + interval '9 hours';
+    v_kst := v_base_expiry AT TIME ZONE 'Asia/Seoul';
     v_target_month := date_trunc('month', v_kst) + interval '1 month';
     v_day := least(
       extract(day from v_kst)::integer,
       extract(day from (v_target_month + interval '1 month' - interval '1 day'))::integer
     );
     -- Store expiry at 00:00 KST on the expiry date (previous day 24:00).
-    v_expiry := date_trunc('day', v_target_month + make_interval(days => v_day - 1)) - interval '9 hours';
+    v_expiry := date_trunc('day', v_target_month + make_interval(days => v_day - 1)) AT TIME ZONE 'Asia/Seoul';
 
     if v_subscription.next_tier is null and v_subscription.tier = v_request.requested_tier then
       update public.member_subscriptions
@@ -163,14 +163,14 @@ begin
     end if;
   else
     v_start := v_now;
-    v_kst := v_start + interval '9 hours';
+    v_kst := v_start AT TIME ZONE 'Asia/Seoul';
     v_target_month := date_trunc('month', v_kst) + interval '1 month';
     v_day := least(
       extract(day from v_kst)::integer,
       extract(day from (v_target_month + interval '1 month' - interval '1 day'))::integer
     );
     -- Store expiry at 00:00 KST on the expiry date (previous day 24:00).
-    v_expiry := date_trunc('day', v_target_month + make_interval(days => v_day - 1)) - interval '9 hours';
+    v_expiry := date_trunc('day', v_target_month + make_interval(days => v_day - 1)) AT TIME ZONE 'Asia/Seoul';
     insert into public.member_subscriptions(user_id,tier,starts_at,expires_at,updated_by,updated_at,
       next_tier,next_starts_at,next_expires_at)
     values(p_user_id,v_request.requested_tier,v_start,v_expiry,p_admin_id,v_now,null,null,null)
