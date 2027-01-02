@@ -1,13 +1,23 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { ...corsHeaders, "Content-Type": "application/json" },
-});
+const allowedOrigins = new Set([
+  "https://gold-lotto.kr",
+  "https://happyking2555-cell.github.io",
+]);
+function corsHeaders(origin: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+function reply(body: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...corsHeaders(origin), "Content-Type": "application/json" },
+  });
+}
 const districts = ["east", "west", "south", "north"];
 const ranges = [[1, 9], [10, 19], [20, 29], [30, 39], [40, 45]];
 
@@ -162,8 +172,14 @@ function generateSouthFilter(options: any) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return reply({ error: "허용되지 않은 요청입니다." }, 405);
+  const origin = req.headers.get("Origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return new Response("origin not allowed", { status: 403, headers: { "Vary": "Origin" } });
+  }
+  const respond = (body: unknown, status = 200) => reply(body, status, origin);
+
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
+  if (req.method !== "POST") return respond({ error: "허용되지 않은 요청입니다." }, 405);
   try {
     const url = Deno.env.get("SUPABASE_URL") ?? "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? (() => {
@@ -176,14 +192,14 @@ Deno.serve(async (req) => {
     if (!serviceKey) serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const authorization = req.headers.get("Authorization") ?? "";
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!url || !anonKey || !serviceKey || !token) return reply({ error: "로그인 세션 또는 서버 설정을 확인해 주세요." }, 401);
+    if (!url || !anonKey || !serviceKey || !token) return respond({ error: "로그인 세션 또는 서버 설정을 확인해 주세요." }, 401);
 
     const userClient = createClient(url, anonKey, {
       global: { headers: { Authorization: "Bearer " + token } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
-    if (authError || !authData.user) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+    if (authError || !authData.user) return respond({ error: "로그인 세션을 확인해 주세요." }, 401);
     const user = authData.user;
 
     const adminFetch: typeof fetch = (input, init = {}) => {
@@ -200,13 +216,13 @@ Deno.serve(async (req) => {
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(user.id);
     const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
     if (latestAuthError || !latestAuth?.user || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
-      return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+      return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
     // Authorization decisions must use the latest server-side account metadata,
     // not potentially stale app_metadata embedded in the presented JWT.
     const currentUser = latestAuth.user;
     if (currentUser.app_metadata?.must_change_password === true) {
-      return reply({ error: "임시 비밀번호를 변경한 뒤 번호 생성을 이용해 주세요." }, 403);
+      return respond({ error: "임시 비밀번호를 변경한 뒤 번호 생성을 이용해 주세요." }, 403);
     }
 
     const body = await req.json();
@@ -216,23 +232,23 @@ Deno.serve(async (req) => {
     let district = "";
     if (!isAdmin) {
       if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
-        return reply({ error: "승인된 회원만 번호 조합을 생성할 수 있습니다." }, 403);
+        return respond({ error: "승인된 회원만 번호 조합을 생성할 수 있습니다." }, 403);
       }
       const { data: sub, error: subError } = await admin.from("member_subscriptions")
         .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
       if (subError || !sub || !districts.includes(String(sub.tier ?? "")) ||
           !sub.expires_at || new Date(sub.expires_at).getTime() <= Date.now()) {
-        return reply({ error: "유효한 회원권을 확인하지 못했습니다." }, 403);
+        return respond({ error: "유효한 회원권을 확인하지 못했습니다." }, 403);
       }
       district = String(sub.tier);
     }
-    if (!/^[a-z][a-z0-9_]{2,63}$/.test(methodKey)) return reply({ error: "생성 방법 정보를 확인해 주세요." }, 400);
+    if (!/^[a-z][a-z0-9_]{2,63}$/.test(methodKey)) return respond({ error: "생성 방법 정보를 확인해 주세요." }, 400);
     const { data: method, error: methodError } = await admin.from("central_generation_methods")
       .select("method_key,district").eq("method_key", methodKey).eq("active", true).maybeSingle();
     const methodDistrictIndex = districts.indexOf(String(method?.district ?? ""));
     const memberDistrictIndex = districts.indexOf(district);
     if (methodError || !method || (!isAdmin && (methodDistrictIndex < 0 || methodDistrictIndex > memberDistrictIndex))) {
-      return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
+      return respond({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
     }
 
     let result: any;
@@ -243,7 +259,7 @@ Deno.serve(async (req) => {
       const draws = validDraws(body?.draws ?? []);
       const count = Number(options.count);
       if (![5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].includes(count)) {
-        return reply({ error: "생성 세트 수를 확인해 주세요." }, 400);
+        return respond({ error: "생성 세트 수를 확인해 주세요." }, 400);
       }
       result = { sets: generateStandard(options, draws, count) };
     } else if (methodKey === "south_band_code") {
@@ -258,12 +274,12 @@ Deno.serve(async (req) => {
     } else if (methodKey === "south_filter_combination") {
       result = { sets: generateSouthFilter(options) };
     } else {
-      return reply({ error: "이 생성 방법은 서버 생성 기능이 아직 연결되지 않았습니다." }, 400);
+      return respond({ error: "이 생성 방법은 서버 생성 기능이 아직 연결되지 않았습니다." }, 400);
     }
-    return reply({ success: true, method_key: methodKey, ...result });
+    return respond({ success: true, method_key: methodKey, ...result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "번호 조합 생성 중 오류가 발생했습니다.";
     console.error("lotto-generate:", error);
-    return reply({ error: message }, 400);
+    return respond({ error: message }, 400);
   }
 });
