@@ -328,6 +328,17 @@ function prepareAdminMember(phone,tier){
 function escapeAdminText(value){
  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
+function calculatePaymentDifference(tier, verifiedAmount){
+ const monthlyFees={east:5000,west:10000,south:50000,north:100000};
+ const fee=monthlyFees[String(tier||'')]||0;
+ const paid=Number(verifiedAmount);
+ if(!fee||!Number.isSafeInteger(paid)||paid<0)return null;
+ return fee-paid;
+}
+function formatPaymentDifference(difference){
+ if(difference===null)return '계산 불가';
+ return (difference>0?'+':'')+difference.toLocaleString('ko-KR')+'원';
+}
 let adminMemberTotal=0;
 function adminMemberMarkup(m,index){
  const sub=m.subscription;
@@ -367,7 +378,10 @@ async function approveAdminMember(phone,tier,period,requestId){
  if(!adminAuthenticated)return;
  const verifiedAmount=Number(window.prompt('은행 거래내역에서 확인한 실제 입금액을 원 단위로 입력하세요. 회원 신청 등급은 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'입니다.',''));
  if(!Number.isSafeInteger(verifiedAmount)||verifiedAmount<=0)return;
- if(!window.confirm('은행 거래내역의 입금자명과 실제 입금액을 확인하셨습니까? 신청한 회원권 등급을 기준으로 잔액을 적용합니다.'))return;
+ const difference=calculatePaymentDifference(tier,verifiedAmount);
+ const differenceText=formatPaymentDifference(difference);
+ const differenceMeaning=difference>0?'부족':difference<0?'초과 입금(잔액)':'정확히 입금';
+ if(!window.confirm('회원비 - 실제 입금액 = '+differenceText+' ('+differenceMeaning+')\\n은행 거래내역의 입금자명과 실제 입금액을 확인하셨습니까?'))return;
  const box=document.getElementById('adminStatus');
  if(box)box.textContent='실제 입금액 확인 및 잔액 적용 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period,request_id:requestId,verified_amount:verifiedAmount});
@@ -830,8 +844,11 @@ $('adminAssign')?.addEventListener('click',async()=>{
  const period=$('adminPeriod').value;
  const verifiedAmount=Number(window.prompt('은행 거래내역에서 확인한 실제 입금액을 원 단위로 입력하세요.',''));
  if(!Number.isSafeInteger(verifiedAmount)||verifiedAmount<=0)return;
- if(!window.confirm('회원이 신청한 회원권이 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'와 일치하고, 실제 입금액을 확인하셨습니까?'))return;
- $('adminStatus').textContent='입금 확인 및 회원권 잔액 적용 중...';
+ const difference=calculatePaymentDifference(tier,verifiedAmount);
+ const differenceText=formatPaymentDifference(difference);
+ const differenceMeaning=difference>0?'부족':difference<0?'초과 입금(잔액)':'정확히 입금';
+ if(!window.confirm('회원이 신청한 회원권이 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'와 일치하는지 확인해 주세요.\\n회원비 - 실제 입금액 = '+differenceText+' ('+differenceMeaning+')\\n실제 입금액을 확인하셨습니까?'))return;
+ $('adminStatus').textContent='회원비와 실제 입금액 비교 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period,verified_amount:verifiedAmount});
  if(error||!data?.success){$('adminStatus').textContent='실패: '+(error?.message||data?.error||'저장 오류');return;}
  $('adminStatus').textContent=data.insufficient?'입금 기록 완료 · 부족 잔액 '+Number(data.credit_balance).toLocaleString('ko-KR')+'원 · 추가 입금 대기':'승인 완료 · '+data.applied_months+'개월 · 잔액 '+Number(data.credit_balance).toLocaleString('ko-KR')+'원'+(data.scheduled_tier_change?' · 현재 기간 종료 후 등급 변경':'');
