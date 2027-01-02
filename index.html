@@ -198,7 +198,7 @@ async function submitCentralPending(pending,showAlert=true){
  if(error||!data?.success)return {ok:false,message:data?.error||error?.message||'다시 시도해 주세요.'};
  try{const stored=JSON.parse(localStorage.getItem(centralPendingKey())||'null');if(stored?.request_id===pending.request_id)localStorage.removeItem(centralPendingKey());}catch(e){}
  await loadCentralBatches();
- if(showAlert)alert(pending.label+' · 중앙 저장 '+Number(data.saved_games??pending.games.length)+'게임 완료\n전체 '+Number(data.member_total_games??0)+'/100게임');
+ if(showAlert)alert(pending.label+' · 신규 저장 '+Number(data.saved_games??pending.games.length)+'게임'+(Number(data.duplicate_games||0)?' · 중복 제외 '+Number(data.duplicate_games)+'게임':'')+'\n전체 '+Number(data.member_total_games??0)+'/100게임 · 남은 공간 '+Number(data.remaining_games??0)+'게임');
  return {ok:true,data};
 }
 let centralPickResolver=null;
@@ -223,7 +223,7 @@ document.getElementById('centralPickConfirm')?.addEventListener('click',()=>{if(
 async function saveCentralGames(games,sourceLabel,methodKey){
  if(!Array.isArray(games)||!games.length)return false;
  if(!currentMember||currentMember.app_metadata?.role==='admin'||!membershipDistrict()){alert('승인된 회원 계정으로 로그인해 주세요.');return false;}
- const normalized=games.map(g=>Array.isArray(g)?[...g].sort((a,b)=>a-b):g);
+ let normalized=games.map(g=>Array.isArray(g)?[...g].sort((a,b)=>a-b):g);
  let pending=null;
  try{pending=JSON.parse(localStorage.getItem(centralPendingKey())||'null');}catch(e){pending=null;}
  if(pending?.request_id){
@@ -247,7 +247,7 @@ async function saveCentralGames(games,sourceLabel,methodKey){
  catch(e){alert('중앙 저장 대기 정보를 보관하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');return false;}
  const result=await submitCentralPending(next,false);
  if(!result.ok){alert('중앙 저장이 아직 완료되지 않았습니다. 저장 요청은 이 브라우저에 보관했습니다. 다시 시도해 주세요.\n'+result.message);return false;}
- alert(sourceLabel+' · 중앙 저장 '+Number(result.data.saved_games??games.length)+'게임 완료\n전체 '+Number(result.data.member_total_games??0)+'/100게임');
+ alert(sourceLabel+' · 신규 저장 '+Number(result.data.saved_games??games.length)+'게임'+(Number(result.data.duplicate_games||0)?' · 중복 제외 '+Number(result.data.duplicate_games)+'게임':'')+'\n전체 '+Number(result.data.member_total_games??0)+'/100게임 · 남은 공간 '+Number(result.data.remaining_games??0)+'게임');
  return true;
 }
 async function loadCentralBatches(){
