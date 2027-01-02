@@ -22,7 +22,7 @@ create or replace function public.save_central_generated_batch_v2(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog
 as $$
 declare
   v_existing public.central_generated_batches%rowtype;
