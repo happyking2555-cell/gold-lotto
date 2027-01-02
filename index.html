@@ -268,7 +268,7 @@ async function deleteSelectedCentralGames(){
  const selected=[...document.querySelectorAll('#centralBatchList input[data-central-game]:checked')].map(x=>({id:x.dataset.batchId,user_id:x.dataset.ownerId,index:Number(x.dataset.gameIndex)}));
  if(!selected.length){alert('삭제할 번호를 선택해 주세요.');return;}
  if(!confirm('선택한 '+selected.length+'게임을 중앙 저장소에서 삭제하시겠습니까?'))return;
- const groups=new Map();selected.forEach(x=>{if(!groups.has(x.id))groups.set(x.id,[]);groups.get(x.id).push(x.index)});
+ const groups=new Map();selected.forEach(x=>{if(!groups.has(x.id))groups.set(x.id,[]);groups.get(x.id).push(x)});
  for(const [id,items] of groups){items.sort((a,b)=>b.index-a.index);for(const item of items){const index=item.index;const {data,error}=await callCentralStorage({action:'delete_game',id,user_id:items[0].user_id,game_index:index});if(error||!data?.success){alert('일부 삭제에 실패했습니다: '+(data?.error||error?.message||'다시 시도해 주세요.'));await loadCentralBatches();return;}}}
  await loadCentralBatches();
 }
