@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
       const tokenSessionId = (() => {
         try {
           const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-          return String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+          return String(JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))).app_metadata?.gold_active_session_id ?? "");
         } catch { return ""; }
       })();
       const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
       const tokenSessionId = (() => {
         try {
           const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-          return String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+          return String(JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))).app_metadata?.gold_active_session_id ?? "");
         } catch { return ""; }
       })();
       const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
@@ -258,7 +258,7 @@ Deno.serve(async (req) => {
       const tokenSessionId = (() => {
         try {
           const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-          return String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+          return String(JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))).app_metadata?.gold_active_session_id ?? "");
         } catch { return ""; }
       })();
       const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
@@ -351,7 +351,7 @@ Deno.serve(async (req) => {
       let presentedSessionId = "";
       try {
         const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-        presentedSessionId = String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+        presentedSessionId = String(JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))).app_metadata?.gold_active_session_id ?? "");
       } catch { return reply({ error: "로그인 세션을 확인해 주세요." }, 401); }
       const currentSessionId = String(currentUser.app_metadata?.gold_active_session_id ?? "");
       if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
