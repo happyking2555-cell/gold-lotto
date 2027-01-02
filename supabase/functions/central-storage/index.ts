@@ -85,13 +85,25 @@ Deno.serve(async (req) => {
         }
         memberDistrict = String(sub.tier);
       }
-      let query = admin.from("central_generated_batches")
-        .select("id,user_id,district,method_key,method_label,games,game_count,created_at")
-        .order("created_at", { ascending: false }).limit(500);
-      if (!isAdmin) query = query.eq("user_id", user.id);
-      const { data, error } = await query;
-      if (error) return reply({ error: "중앙 저장 목록을 불러오지 못했습니다: " + error.message }, 500);
-      const batches = data ?? [];
+      // Fetch every page so the administrator's all-member view is never silently
+      // truncated at 500 batches. Ordinary members remain scoped to their own rows.
+      const batches: any[] = [];
+      const pageSize = 500;
+      let offset = 0;
+      while (true) {
+        let query = admin.from("central_generated_batches")
+          .select("id,user_id,district,method_key,method_label,games,game_count,created_at")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (!isAdmin) query = query.eq("user_id", user.id);
+        const { data, error } = await query;
+        if (error) return reply({ error: "중앙 저장 목록을 불러오지 못했습니다: " + error.message }, 500);
+        const page = data ?? [];
+        batches.push(...page);
+        if (page.length < pageSize) break;
+        offset += pageSize;
+      }
       const total = batches.reduce((sum: number, x: any) => sum + Number(x.game_count || 0), 0);
       return reply({ success: true, batches, member_total_games: total, remaining_games: Math.max(0, 100 - total), limit: 100, district: memberDistrict || null });
     }
