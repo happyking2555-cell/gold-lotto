@@ -63,7 +63,7 @@ print(f"Passed: {checked} inline JavaScript block(s) in index.html")
 session_start = html.find("const verifyActiveSession=async()=>")
 if session_start < 0:
     raise SystemExit("Missing verifyActiveSession session guard")
-session_end = html.find("\\n};", session_start)
+session_end = html.find("\n};", session_start)
 if session_end < 0:
     raise SystemExit("Could not locate end of verifyActiveSession")
 session_guard = html[session_start:session_end]
