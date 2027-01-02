@@ -723,9 +723,9 @@ async function memberLogout(){if(supabaseClient){const {error}=await supabaseCli
 async function memberWithdraw(){
  if(!supabaseClient||!currentMember){authMessage('로그인 상태를 확인해 주세요.','login');return}
  if(currentMember.app_metadata?.role==='admin'){alert('관리자 계정은 회원 탈퇴 기능으로 삭제할 수 없습니다.');return}
- const first=confirm('회원 탈퇴를 진행하시겠습니까?\\n\\n탈퇴하면 기존 계정으로 로그인할 수 없고, 회원권 이용과 중앙 저장 자료가 삭제됩니다. 단순 탈퇴만으로 잔액이 자동 환불되지는 않습니다. 법정 환불 사유는 별도로 처리됩니다.');
+ const first=confirm('회원 탈퇴를 진행하시겠습니까?\n\n탈퇴하면 기존 계정으로 로그인할 수 없고, 회원권 이용과 중앙 저장 자료가 삭제됩니다. 단순 탈퇴만으로 잔액이 자동 환불되지는 않습니다. 법정 환불 사유는 별도로 처리됩니다.');
  if(!first)return;
- const second=confirm('마지막 확인입니다. 탈퇴를 확정하면 기존 계정은 삭제되어 복구할 수 없습니다.\\n\\n정말 탈퇴하시겠습니까?');
+ const second=confirm('마지막 확인입니다. 탈퇴를 확정하면 기존 계정은 삭제되어 복구할 수 없습니다.\n\n정말 탈퇴하시겠습니까?');
  if(!second)return;
  const button=document.getElementById('authWithdraw');
  if(button){button.disabled=true;button.textContent='탈퇴 처리 중...'}
