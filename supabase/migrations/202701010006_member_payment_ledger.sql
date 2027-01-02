@@ -8,6 +8,9 @@ alter table public.member_subscriptions
   add column if not exists next_expires_at timestamptz;
 
 alter table public.member_subscriptions
+  drop constraint if exists member_subscriptions_next_tier_check;
+
+alter table public.member_subscriptions
   add constraint member_subscriptions_next_tier_check
   check (next_tier is null or next_tier in ('east','west','south','north'));
 
