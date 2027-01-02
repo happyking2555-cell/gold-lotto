@@ -378,6 +378,20 @@ Deno.serve(async (req) => {
           error_hint: profileError.hint ?? "",
         }, 500);
       }
+
+      const { error: consentError } = await admin.from("member_consent_records").insert({
+        user_id: created.user.id,
+        terms_agreed: true,
+        privacy_agreed: true,
+        membership_notice_confirmed: true,
+        document_version: "2027-01-01",
+        consented_at: consentedAt,
+      });
+      if (consentError) {
+        console.error("member-auth consent record insert:", consentError.message);
+        await admin.auth.admin.deleteUser(created.user.id);
+        return reply({ error: "회원 동의 기록 저장에 실패해 가입을 완료하지 못했습니다. 다시 시도해 주세요." }, 500);
+      }
     }
 
     let { data: signedIn, error: signInError } = await publicClient.auth.signInWithPassword({
