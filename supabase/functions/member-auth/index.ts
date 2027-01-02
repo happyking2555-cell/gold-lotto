@@ -120,6 +120,9 @@ Deno.serve(async (req) => {
       const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(authData.user.id);
       if (latestError || !latestData.user) return reply({ error: "회원 정보를 확인하지 못했습니다." }, 401);
       const member = latestData.user;
+      if (member.app_metadata?.must_change_password === true) {
+        return reply({ error: "임시 비밀번호를 변경한 뒤 이용해 주세요." }, 403);
+      }
       if (member.app_metadata?.role === "admin") return reply({ error: "관리자 계정에는 회원 이월 잔액이 없습니다." }, 403);
       const tokenSessionId = (() => {
         try {
@@ -208,6 +211,9 @@ Deno.serve(async (req) => {
       const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(authData.user.id);
       if (latestError || !latestData.user) return reply({ error: "회원 정보를 확인하지 못했습니다." }, 401);
       const member = latestData.user;
+      if (member.app_metadata?.must_change_password === true) {
+        return reply({ error: "임시 비밀번호를 변경한 뒤 이용해 주세요." }, 403);
+      }
       if (member.app_metadata?.role === "admin") return reply({ error: "관리자 계정은 회원권 결제를 신청할 수 없습니다." }, 403);
       if (member.app_metadata?.member_plan_status === "suspended") return reply({ error: "이용 정지 상태에서는 결제를 신청할 수 없습니다." }, 403);
       const tokenSessionId = (() => {
@@ -268,17 +274,26 @@ Deno.serve(async (req) => {
 
     if (action === "reset_request") {
       const generic = { success: true, message: "신청이 접수되었습니다. 가입 정보가 확인되면 운영자가 처리합니다." };
-      const { users, error: usersError } = await listAllAuthUsers(admin);
-      if (usersError) return reply(generic);
-      const target = users.find((u: any) => normalizePhone(u.phone) === phone);
-      if (target) {
-        const requestedAt = target.app_metadata?.password_reset_requested_at;
-        const requestedMs = requestedAt ? new Date(requestedAt).getTime() : 0;
-        if (!requestedMs || Date.now() - requestedMs >= 15 * 60 * 1000) {
-          const { error } = await admin.auth.admin.updateUserById(target.id, {
-            app_metadata: { ...(target.app_metadata ?? {}), password_reset_requested_at: new Date().toISOString() },
-          });
-          if (error) console.error("member-auth reset request save:", error.message);
+      // Resolve the account through the indexed profile phone instead of
+      // enumerating every Auth user for each public reset request.
+      const { data: profile, error: profileLookupError } = await admin.from("profiles")
+        .select("id").eq("phone", phone).maybeSingle();
+      if (profileLookupError) {
+        console.error("member-auth reset profile lookup:", profileLookupError.message);
+        return reply(generic);
+      }
+      if (profile?.id) {
+        const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(profile.id);
+        const target = targetData?.user;
+        if (!targetError && target) {
+          const requestedAt = target.app_metadata?.password_reset_requested_at;
+          const requestedMs = requestedAt ? new Date(requestedAt).getTime() : 0;
+          if (!requestedMs || Date.now() - requestedMs >= 15 * 60 * 1000) {
+            const { error } = await admin.auth.admin.updateUserById(target.id, {
+              app_metadata: { ...(target.app_metadata ?? {}), password_reset_requested_at: new Date().toISOString() },
+            });
+            if (error) console.error("member-auth reset request save:", error.message);
+          }
         }
       }
       return reply(generic);
