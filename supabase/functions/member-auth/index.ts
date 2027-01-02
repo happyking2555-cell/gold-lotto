@@ -330,13 +330,17 @@ Deno.serve(async (req) => {
       if (consent?.terms !== true || consent?.privacy !== true || consent?.membership !== true) {
         return reply({ error: "이용약관, 개인정보 수집·이용, 회원권 안내에 모두 동의해 주세요." }, 400);
       }
+      const configuredAdminPhone = normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE"));
+      if (configuredAdminPhone && configuredAdminPhone === phone) {
+        return reply({ error: "관리자 계정은 공개 회원가입으로 만들 수 없습니다. 기존에 지정된 관리자 계정으로 로그인해 주세요." }, 403);
+      }
       const consentedAt = new Date().toISOString();
 
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         phone,
         password,
         phone_confirm: true,
-        app_metadata: normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE")) === phone ? { role: "admin" } : {},
+        app_metadata: {},
         user_metadata: {
           requested_tier: tier,
           requested_period: period,
@@ -407,24 +411,12 @@ Deno.serve(async (req) => {
       return reply({ error: "휴대폰 번호 또는 비밀번호가 올바르지 않습니다." }, 401);
     }
 
-    if (normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE")) === phone &&
+    const configuredAdminPhone = normalizePhone(Deno.env.get("GOLD_ADMIN_PHONE"));
+    if (configuredAdminPhone && configuredAdminPhone === phone &&
         signedIn.user.app_metadata?.role !== "admin") {
-      const { error: roleError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
-        app_metadata: { ...(signedIn.user.app_metadata ?? {}), role: "admin" },
-      });
-      if (roleError) {
-        console.error("member-auth admin role update:", roleError.message);
-        return reply({ error: "운영자 권한 설정에 실패했습니다. 서버 설정을 확인해 주세요." }, 500);
-      }
-
-      // Sign in again after changing app_metadata so the returned access token
-      // contains the newly assigned admin role.
-      const refreshed = await publicClient.auth.signInWithPassword({ phone, password });
-      if (refreshed.error || !refreshed.data.session || !refreshed.data.user) {
-        console.error("member-auth refreshed admin sign-in:", refreshed.error?.message ?? "session not returned");
-        return reply({ error: "운영자 권한은 저장됐지만 새 로그인 세션 발급에 실패했습니다. 다시 로그인해 주세요." }, 500);
-      }
-      signedIn = refreshed.data;
+      // Never grant administrator privileges during a public login. The role
+      // must already have been assigned through a trusted server-side setup.
+      return reply({ error: "관리자 권한이 지정되지 않은 계정입니다. 운영자에게 문의해 주세요." }, 403);
     }
     // A successful normal login cancels the pending request.
     // Explicitly write null because omitting a key may leave it in app_metadata.
