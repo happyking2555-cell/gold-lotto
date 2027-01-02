@@ -113,7 +113,7 @@ begin
     into v_credit
     from public.member_payment_requests
    where user_id = p_user_id and status = 'verified'
-     and requested_tier = v_request.requested_tier;
+     /* carry forward all verified unused member credit across tier changes */;
 
   v_months := floor(v_credit / v_fee)::integer;
   if v_months < 1 then
@@ -129,7 +129,7 @@ begin
     select id, verified_amount, applied_amount
       from public.member_payment_requests
      where user_id = p_user_id and status = 'verified'
-       and requested_tier = v_request.requested_tier
+       /* carry forward all verified unused member credit across tier changes */
        and verified_amount > applied_amount
      order by verified_at, created_at, id
      for update
@@ -195,7 +195,7 @@ begin
     into v_credit
     from public.member_payment_requests
    where user_id = p_user_id and status = 'verified'
-     and requested_tier = v_request.requested_tier;
+     /* carry forward all verified unused member credit across tier changes */;
 
   return jsonb_build_object(
     'success', true, 'applied_months', v_months, 'verified_amount', p_verified_amount,
@@ -249,7 +249,7 @@ as $$
       select sum(r.verified_amount - r.applied_amount) as balance
         from public.member_payment_requests r
        where r.user_id = ids.user_id and r.status = 'verified'
-         and r.requested_tier = latest.requested_tier
+         /* balance is account-wide across all membership tiers */
     ) credit on true;
 $$;
 
