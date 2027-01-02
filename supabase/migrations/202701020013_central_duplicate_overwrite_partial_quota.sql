@@ -51,13 +51,6 @@ begin
   if p_district is null or p_district not in ('east','west','south','north') then
     raise exception '구역 값이 올바르지 않습니다.' using errcode = '22023';
   end if;
-  select * into v_method from public.central_generation_methods
-   where method_key = p_method_key and active = true
-     and array_position(array['east','west','south','north'], district)
-         <= array_position(array['east','west','south','north'], p_district);
-  if not found then
-    raise exception '해당 구역에서 사용할 수 없는 생성 방법입니다.' using errcode = '42501';
-  end if;
   if p_games is null or jsonb_typeof(p_games) <> 'array'
      or jsonb_array_length(p_games) < 1 or jsonb_array_length(p_games) > 100 then
     raise exception '게임은 1~100개여야 합니다.' using errcode = '22023';
@@ -117,6 +110,16 @@ begin
       jsonb_build_object('district',p_district,'method_key',p_method_key,'games',p_games),
       v_response);
     return v_response;
+  end if;
+
+  -- Validate current method access only for a genuinely new save. A retry of a
+  -- completed request returns its stored response even if the method was later disabled.
+  select * into v_method from public.central_generation_methods
+   where method_key = p_method_key and active = true
+     and array_position(array['east','west','south','north'], district)
+         <= array_position(array['east','west','south','north'], p_district);
+  if not found then
+    raise exception '해당 구역에서 사용할 수 없는 생성 방법입니다.' using errcode = '42501';
   end if;
 
   -- A repeated combination is removed from its previous batch, regardless of district.
