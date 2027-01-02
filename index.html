@@ -177,7 +177,7 @@ function initMemberAuth(){
   if(!session)return;
   const {data,error}=await supabaseClient.functions.invoke('member-auth',{body:{action:'check_session'}});
   if(error||data?.active!==true){
-   await supabaseClient.auth.signOut({scope:session.user?.app_metadata?.role==='admin'?'local':'global'});
+   await supabaseClient.auth.signOut({scope:'local'});
    authMessage(data?.error||'로그인 세션이 종료되었습니다. 다시 로그인해 주세요.','login');
    updateMemberUI(null);
   }
