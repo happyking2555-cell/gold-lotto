@@ -26,3 +26,5 @@ jobs:
           deno check supabase/functions/member-admin/index.ts
           deno check supabase/functions/central-storage/index.ts
           deno check supabase/functions/lotto-generate/index.ts
+      - name: Syntax-check inline browser JavaScript
+        run: python scripts/check-inline-js.py
