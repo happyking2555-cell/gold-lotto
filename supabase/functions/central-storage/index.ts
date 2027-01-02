@@ -109,20 +109,6 @@ Deno.serve(async (req) => {
     }
 
     if (action === "save") {
-      if (!isAdmin && (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true)) {
-        return reply({ error: "승인된 회원만 중앙에 저장할 수 있습니다." }, 403);
-      }
-      let tier = "";
-      if (!isAdmin) {
-        const { data: subscription, error: subError } = await admin.from("member_subscriptions")
-          .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
-        if (subError || !subscription) return reply({ error: "회원 이용권을 확인하지 못했습니다." }, 403);
-        tier = String(subscription.tier ?? "");
-        if (!districts.includes(tier)) return reply({ error: "회원 구역 정보가 올바르지 않습니다." }, 403);
-        if (!subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
-          return reply({ error: "이용기간이 만료되어 중앙 저장을 사용할 수 없습니다." }, 403);
-        }
-      }
       const requestId = String(body?.request_id ?? "");
       const methodKey = String(body?.method_key ?? "");
       const games = body?.games;
@@ -132,37 +118,6 @@ Deno.serve(async (req) => {
       if (!/^[a-z][a-z0-9_]{2,63}$/.test(methodKey)) {
         return reply({ error: "생성 방법 정보를 확인해 주세요." }, 400);
       }
-      // Read the method's configured district even when it has since been disabled.
-      // The database RPC first checks the idempotency ledger; it rejects disabled
-      // methods only for genuinely new requests, while completed retries still replay.
-      const { data: method, error: methodError } = await admin.from("central_generation_methods")
-        .select("method_key,method_label,district").eq("method_key", methodKey).maybeSingle();
-      if (methodError || !method || districts.indexOf(String(method.district ?? "")) < 0) {
-        return reply({ error: "생성 방법 정보를 확인해 주세요." }, 403);
-      }
-      // Reuse the original district for an already accepted request. This keeps
-      // retries stable after a member's tier changes, without granting new saves
-      // under an expired or downgraded entitlement.
-      let retryDistrict = "";
-      const { data: priorRequest, error: priorRequestError } = await admin.from("central_save_requests")
-        .select("request_payload").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
-      if (priorRequestError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
-      if (priorRequest?.request_payload && districts.includes(String(priorRequest.request_payload.district ?? ""))) {
-        retryDistrict = String(priorRequest.request_payload.district);
-      } else {
-        const { data: legacyBatch, error: legacyError } = await admin.from("central_generated_batches")
-          .select("district").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
-        if (legacyError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
-        if (legacyBatch && districts.includes(String(legacyBatch.district ?? ""))) retryDistrict = String(legacyBatch.district);
-      }
-      const methodDistrictIndex = districts.indexOf(String(method.district));
-      const memberDistrictIndex = districts.indexOf(tier);
-      if (!retryDistrict && !isAdmin && methodDistrictIndex > memberDistrictIndex) {
-        return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
-      }
-      // Admin saves under the configured method district; ordinary new saves use
-      // their approved tier. Completed retries retain the original request district.
-      const saveDistrict = retryDistrict || (isAdmin ? String(method.district) : tier);
       if (!Array.isArray(games) || games.length < 1 || games.length > 100) {
         return reply({ error: "한 번에 1~100게임만 저장할 수 있습니다." }, 400);
       }
@@ -173,6 +128,65 @@ Deno.serve(async (req) => {
           return reply({ error: "각 조합은 중복 없는 1~45 숫자 6개여야 합니다." }, 400);
         }
       }
+
+      // Look up this user's own request before checking current membership. A
+      // completed request may be replayed after expiry/downgrade, but the RPC
+      // compares the complete original payload and cannot create a new save here.
+      const { data: priorRequest, error: priorRequestError } = await admin.from("central_save_requests")
+        .select("request_payload").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
+      if (priorRequestError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
+
+      let retryDistrict = "";
+      let retryMethodKey = "";
+      if (priorRequest?.request_payload) {
+        retryDistrict = String(priorRequest.request_payload.district ?? "");
+        retryMethodKey = String(priorRequest.request_payload.method_key ?? "");
+      } else {
+        const { data: legacyBatch, error: legacyError } = await admin.from("central_generated_batches")
+          .select("district,method_key").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
+        if (legacyError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
+        if (legacyBatch) {
+          retryDistrict = String(legacyBatch.district ?? "");
+          retryMethodKey = String(legacyBatch.method_key ?? "");
+        }
+      }
+      const isRetry = districts.includes(retryDistrict) && retryMethodKey === methodKey;
+
+      let tier = "";
+      let methodDistrict = "";
+      if (!isAdmin && !isRetry) {
+        if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
+          return reply({ error: "승인된 회원만 중앙에 저장할 수 있습니다." }, 403);
+        }
+        const { data: subscription, error: subError } = await admin.from("member_subscriptions")
+          .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+        if (subError || !subscription) return reply({ error: "회원 이용권을 확인하지 못했습니다." }, 403);
+        tier = String(subscription.tier ?? "");
+        if (!districts.includes(tier)) return reply({ error: "회원 구역 정보가 올바르지 않습니다." }, 403);
+        if (!subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
+          return reply({ error: "이용기간이 만료되어 중앙 저장을 사용할 수 없습니다." }, 403);
+        }
+      }
+
+      // A completed request needs no current method configuration: the SQL
+      // request ledger is checked first and verifies the exact payload.
+      if (!isRetry) {
+        const { data: method, error: methodError } = await admin.from("central_generation_methods")
+          .select("method_key,method_label,district").eq("method_key", methodKey).maybeSingle();
+        if (methodError || !method || districts.indexOf(String(method.district ?? "")) < 0) {
+          return reply({ error: "생성 방법 정보를 확인해 주세요." }, 403);
+        }
+        methodDistrict = String(method.district);
+        const methodDistrictIndex = districts.indexOf(methodDistrict);
+        const memberDistrictIndex = districts.indexOf(tier);
+        if (!isAdmin && methodDistrictIndex > memberDistrictIndex) {
+          return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
+        }
+      }
+
+      // Replays retain the original request district. New admin saves use the
+      // configured method district; new member saves use their approved tier.
+      const saveDistrict = isRetry ? retryDistrict : (isAdmin ? methodDistrict : tier);
       const { data, error } = await admin.rpc("save_central_generated_batch_v2", {
         p_user_id: user.id, p_request_id: requestId, p_district: saveDistrict, p_method_key: methodKey, p_games: games,
       });
