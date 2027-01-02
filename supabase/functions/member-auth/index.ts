@@ -291,10 +291,26 @@ Deno.serve(async (req) => {
       if (newPassword.length < 8) return reply({ error: "새 비밀번호는 8자 이상 입력해 주세요." }, 400);
       const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
       if (authError || !authData.user) return reply({ error: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요." }, 401);
-      if (!authData.user.app_metadata?.must_change_password) return reply({ error: "비밀번호 변경이 필요한 계정이 아닙니다." }, 403);
-      const { error } = await admin.auth.admin.updateUserById(authData.user.id, {
+      const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(authData.user.id);
+      if (latestError || !latestData.user) return reply({ error: "현재 회원 정보를 확인하지 못했습니다." }, 401);
+      const currentUser = latestData.user;
+      let presentedSessionId = "";
+      try {
+        const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+        presentedSessionId = String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+      } catch { return reply({ error: "로그인 세션을 확인해 주세요." }, 401); }
+      const currentSessionId = String(currentUser.app_metadata?.gold_active_session_id ?? "");
+      if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+        return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+      }
+      if (!currentUser.app_metadata?.must_change_password) return reply({ error: "비밀번호 변경이 필요한 계정이 아닙니다." }, 403);
+      const { error } = await admin.auth.admin.updateUserById(currentUser.id, {
         password: newPassword,
-        app_metadata: { ...(authData.user.app_metadata ?? {}), must_change_password: false },
+        app_metadata: {
+          ...(currentUser.app_metadata ?? {}),
+          must_change_password: false,
+          gold_active_session_id: crypto.randomUUID(),
+        },
       });
       if (error) return reply({ error: "새 비밀번호 저장에 실패했습니다. 다시 시도해 주세요." }, 500);
       return reply({ success: true, message: "비밀번호가 변경되었습니다. 다시 로그인해 주세요." });
