@@ -219,12 +219,16 @@ Deno.serve(async (req) => {
     if (latestAuthError || !latestAuth?.user || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
       return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
-    try {
-      const rate = await checkRateLimit(admin, serviceKey, "lotto-generate", user.id, 20, 60);
-      if (!rate.allowed) return respond({ error: "번호 생성 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.", retry_after_seconds: rate.retryAfterSeconds }, 429);
-    } catch (error) {
-      console.error("lotto-generate rate limit:", error);
-      return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+    // Administrators are exempt from application-level generation caps.
+    // Their server-verified role is taken from the freshly fetched Auth record.
+    if (latestAuth.user.app_metadata?.role !== "admin") {
+      try {
+        const rate = await checkRateLimit(admin, serviceKey, "lotto-generate", user.id, 20, 60);
+        if (!rate.allowed) return respond({ error: "번호 생성 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.", retry_after_seconds: rate.retryAfterSeconds }, 429);
+      } catch (error) {
+        console.error("lotto-generate rate limit:", error);
+        return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+      }
     }
 
     // Authorization decisions must use the latest server-side account metadata,
