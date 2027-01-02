@@ -158,6 +158,29 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Supplement phone-based limits with the ingress client IP when Supabase
+    // supplies Cloudflare's connecting-IP header. Phone limits remain active
+    // when this optional header is absent.
+    const clientIp = (req.headers.get("cf-connecting-ip") ?? "").trim();
+    if (publicLimit && clientIp && clientIp.length <= 64) {
+      const ipLimits: Record<string, { limit: number; windowSeconds: number }> = {
+        login: { limit: 60, windowSeconds: 900 },
+        signup: { limit: 10, windowSeconds: 3600 },
+        reset_request: { limit: 20, windowSeconds: 900 },
+      };
+      const ipLimit = ipLimits[String(action)];
+      if (ipLimit) {
+        const ipRate = await applyRateLimit("auth-ip-" + String(action), clientIp, ipLimit.limit, ipLimit.windowSeconds);
+        if (!ipRate) return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+        if (!ipRate.allowed) {
+          return respond({
+            error: "이 네트워크에서 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+            retry_after_seconds: ipRate.retryAfterSeconds,
+          }, 429);
+        }
+      }
+    }
+
     if (action === "withdraw") {
       const authorization = req.headers.get("Authorization") ?? "";
       const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
