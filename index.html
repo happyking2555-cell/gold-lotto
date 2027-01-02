@@ -380,7 +380,7 @@ async function approveAdminMember(phone,tier,period,requestId){
  if(!Number.isSafeInteger(verifiedAmount)||verifiedAmount<=0)return;
  const difference=calculatePaymentDifference(tier,verifiedAmount);
  const differenceText=formatPaymentDifference(difference);
- const differenceMeaning=difference>0?'실수로 더 낸 금액(잔액)':difference<0?'부족':'정확히 입금';
+ const differenceMeaning=difference>0?'초과':difference<0?'부족':'정확';
  if(!window.confirm('실제 입금액 - 해당 회원권 회비 = '+differenceText+' ('+differenceMeaning+')\n은행 거래내역의 입금자명과 실제 입금액을 확인하셨습니까?'))return;
  const box=document.getElementById('adminStatus');
  if(box)box.textContent='실제 입금액 확인 및 잔액 적용 중...';
