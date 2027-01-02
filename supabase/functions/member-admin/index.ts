@@ -81,8 +81,8 @@ Deno.serve(async (req) => {
     if (!url || !anonKey || !accessToken) return respond({ error: "로그인 세션을 확인해 주세요." }, 401);
     const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
-    if (authError || !authData.user || authData.user.app_metadata?.role !== "admin") {
-      return respond({ error: "관리자 권한이 없습니다." }, 403);
+    if (authError || !authData.user) {
+      return respond({ error: "로그인 세션을 확인해 주세요." }, 401);
     }
     const body = await req.json();
     const action = body?.action;
