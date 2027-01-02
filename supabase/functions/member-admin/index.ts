@@ -237,21 +237,11 @@ Deno.serve(async (req) => {
       if (!target) return reply({ error: "해당 회원을 찾지 못했습니다." }, 404);
       if (isAdminAccount(target)) return reply({ error: "관리자 계정은 삭제할 수 없습니다." }, 403);
 
-      // A member's Central history is not a reason to retain a deleted account.
-      // Remove the member's saved batches first because the FK to auth.users is RESTRICT.
-      const { error: centralDeleteError } = await admin
-        .from("central_generated_batches").delete().eq("user_id", target.id);
-      if (centralDeleteError) {
-        console.error("member-admin delete central records:", centralDeleteError);
-        return reply({ error: "회원의 중앙 저장 자료를 삭제하지 못해 계정 삭제를 중단했습니다: " + centralDeleteError.message }, 500);
-      }
-
-      const { error: subscriptionDeleteError } = await admin
-        .from("member_subscriptions").delete().eq("user_id", target.id);
-      if (subscriptionDeleteError) {
-        console.error("member-admin delete subscription:", subscriptionDeleteError);
-        return reply({ error: "회원 이용권 정보를 삭제하지 못해 계정 삭제를 중단했습니다: " + subscriptionDeleteError.message, code: subscriptionDeleteError.code ?? null }, 500);
-      }
+      // The auth.users foreign keys for profiles, subscriptions, consent records,
+      // and Central batches are configured to cascade. Delete the Auth user once
+      // so the database removes dependent member data in the same DB transaction.
+      // Payment ledger rows intentionally retain their transaction evidence with
+      // user_id set to NULL by their existing foreign-key policy.
       const { error: deleteError } = await admin.auth.admin.deleteUser(target.id);
       if (deleteError) {
         console.error("member-admin delete user:", deleteError);
