@@ -104,6 +104,9 @@ Deno.serve(async (req) => {
     if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
       return reply({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
+    if (latestAuth.user.app_metadata?.must_change_password === true) {
+      return reply({ error: "임시 비밀번호를 변경한 뒤 관리자 기능을 이용해 주세요." }, 403);
+    }
 
     if (action === "list") {
       const { users: authUsers, error: authUsersError } = await listAllAuthUsers(admin);
@@ -214,7 +217,13 @@ Deno.serve(async (req) => {
       const temporaryPassword = Array.from(random, value => alphabet[value % alphabet.length]).join("");
       const { error } = await admin.auth.admin.updateUserById(target.id, {
         password: temporaryPassword,
-        app_metadata: { ...(target.app_metadata ?? {}), password_reset_requested_at: null, must_change_password: true },
+        app_metadata: {
+          ...(target.app_metadata ?? {}),
+          password_reset_requested_at: null,
+          must_change_password: true,
+          // Invalidate every session issued before the temporary password.
+          gold_active_session_id: crypto.randomUUID(),
+        },
       });
       if (error) return reply({ error: "임시 비밀번호 발급에 실패했습니다." }, 500);
       return reply({ success: true, phone, temporary_password: temporaryPassword });
