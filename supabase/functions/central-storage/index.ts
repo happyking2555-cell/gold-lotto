@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { checkRateLimit } from "../_shared/rate-limit.ts";
 
 const allowedOrigins = new Set([
   "https://gold-lotto.kr",
@@ -86,6 +87,23 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = String(body?.action ?? "");
+
+    const centralLimits: Record<string, { limit: number; windowSeconds: number }> = {
+      list: { limit: 60, windowSeconds: 60 },
+      save: { limit: 20, windowSeconds: 60 },
+      delete: { limit: 30, windowSeconds: 60 },
+      delete_game: { limit: 30, windowSeconds: 60 },
+    };
+    const centralLimit = centralLimits[action];
+    if (centralLimit) {
+      try {
+        const rate = await checkRateLimit(admin, serviceKey, "central-" + action, user.id, centralLimit.limit, centralLimit.windowSeconds);
+        if (!rate.allowed) return respond({ error: "중앙 저장 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.", retry_after_seconds: rate.retryAfterSeconds }, 429);
+      } catch (error) {
+        console.error("central-storage rate limit:", error);
+        return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+      }
+    }
 
     if (action === "list") {
       let memberDistrict = "";
