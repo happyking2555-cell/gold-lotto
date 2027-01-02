@@ -341,7 +341,7 @@ function formatPaymentDifference(difference){
 }
 let adminMemberTotal=0;
 let adminMemberCache=[];
-function getAvailableMemberCredit(phone){const digits=String(phone||'').replace(/\\D/g,'');const member=adminMemberCache.find(m=>String(m.phone||'').replace(/\\D/g,'')===digits);return Number(member?.credit_balance||0);}
+function getAvailableMemberCredit(phone){const digits=String(phone||'').replace(/\D/g,'');const member=adminMemberCache.find(m=>String(m.phone||'').replace(/\D/g,'')===digits);return Number(member?.credit_balance||0);}
 function adminMemberMarkup(m,index){
  const sub=m.subscription;
  const names={beginner:'초급',middle:'중급',advanced:'고급',east:'동구',west:'서구',south:'남구',north:'북구'};
