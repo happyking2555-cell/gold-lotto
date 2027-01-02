@@ -57,3 +57,17 @@ with tempfile.TemporaryDirectory() as directory:
             raise SystemExit(result.returncode)
         checked += 1
 print(f"Passed: {checked} inline JavaScript block(s) in index.html")
+
+# An older member session must sign out only this browser. A global sign-out here
+# would also revoke the newly authenticated device's refresh token.
+session_start = html.find("const verifyActiveSession=async()=>")
+if session_start < 0:
+    raise SystemExit("Missing verifyActiveSession session guard")
+session_end = html.find("\\n};", session_start)
+if session_end < 0:
+    raise SystemExit("Could not locate end of verifyActiveSession")
+session_guard = html[session_start:session_end]
+if "signOut({scope:'local'})" not in session_guard or "signOut({scope:'global'})" in session_guard:
+    raise SystemExit("Stale-session guard must sign out only the current browser")
+print("Passed: stale member session invalidation is local-only")
+
