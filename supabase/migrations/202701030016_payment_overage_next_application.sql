@@ -11,7 +11,7 @@ create or replace function public.admin_apply_member_payment(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog
 as $$
 declare
   v_request public.member_payment_requests%rowtype;
