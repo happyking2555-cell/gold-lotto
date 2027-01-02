@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(body?.phone);
     const password = String(body?.password ?? "");
 
-    if (!["signup", "login", "reset_request", "change_password", "check_session", "submit_payment", "payment_summary"].includes(action)) {
+    if (!["signup", "login", "reset_request", "change_password", "check_session", "submit_payment", "payment_summary", "withdraw"].includes(action)) {
       return reply({ error: "요청을 확인해 주세요." }, 400);
     }
     if (!phone && !["change_password", "check_session", "submit_payment", "payment_summary"].includes(action)) {
@@ -111,6 +111,45 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
+    if (action === "withdraw") {
+      const authorization = req.headers.get("Authorization") ?? "";
+      const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!accessToken) return reply({ error: "로그인 세션을 확인해 주세요." }, 401);
+
+      const { data: authData, error: authError } = await publicClient.auth.getUser(accessToken);
+      if (authError || !authData.user) return reply({ error: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요." }, 401);
+
+      const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(authData.user.id);
+      if (latestError || !latestData.user) return reply({ error: "회원 정보를 확인하지 못했습니다." }, 401);
+      const member = latestData.user;
+
+      if (member.app_metadata?.role === "admin") {
+        return reply({ error: "관리자 계정은 회원 탈퇴 기능으로 삭제할 수 없습니다." }, 403);
+      }
+
+      const tokenSessionId = (() => {
+        try {
+          const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+          return String(JSON.parse(atob(payload)).app_metadata?.gold_active_session_id ?? "");
+        } catch { return ""; }
+      })();
+      const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
+      if (!tokenSessionId || !currentSessionId || tokenSessionId !== currentSessionId) {
+        return reply({ error: "로그인 세션이 변경되었습니다. 다시 로그인해 주세요." }, 409);
+      }
+
+      // Delete the authenticated member's Auth identity. Database FK policies
+      // cascade personal profile, subscription, consent and Central data;
+      // legally retained payment evidence is detached from the deleted user.
+      // Deleting the Auth identity prevents any future login with this account.
+      const { error: deleteError } = await admin.auth.admin.deleteUser(member.id);
+      if (deleteError) {
+        console.error("member-auth self withdrawal:", deleteError.message);
+        return reply({ error: "탈퇴 처리에 실패했습니다. 잠시 후 다시 시도해 주세요." }, 500);
+      }
+      return reply({ success: true, status: "withdrawn", message: "탈퇴가 완료되었습니다. 기존 계정으로는 다시 로그인할 수 없습니다." });
+    }
+
     if (action === "payment_summary") {
       const authorization = req.headers.get("Authorization") ?? "";
       const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
