@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { checkRateLimit } from "../_shared/rate-limit.ts";
 
 const allowedOrigins = new Set([
   "https://gold-lotto.kr",
@@ -124,13 +123,10 @@ Deno.serve(async (req) => {
       return respond({ error: "임시 비밀번호를 변경한 뒤 관리자 기능을 이용해 주세요." }, 403);
     }
 
-    try {
-      const rate = await checkRateLimit(admin, serviceKey, "member-admin-" + String(action), authData.user.id, action === "list" ? 20 : 30, 60);
-      if (!rate.allowed) return respond({ error: "관리자 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.", retry_after_seconds: rate.retryAfterSeconds }, 429);
-    } catch (error) {
-      console.error("member-admin rate limit:", error);
-      return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
-    }
+    // Administrative actions are intentionally exempt from application-level
+    // rate limits so the owner can perform unrestricted normal management work.
+    // Authentication, current admin-role verification, active-session validation,
+    // and forced-password-change checks above remain mandatory for every request.
 
     if (action === "list") {
       const { users: authUsers, error: authUsersError } = await listAllAuthUsers(admin);
