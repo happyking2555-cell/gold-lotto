@@ -352,6 +352,7 @@ Deno.serve(async (req) => {
         applied_months: Number(applied?.applied_months ?? 0),
         credit_balance: Number(applied?.credit_balance ?? 0),
         insufficient: !!applied?.insufficient,
+        shortfall: Number(applied?.shortfall ?? 0),
         starts_at: applied?.starts_at ?? null,
         expires_at: applied?.expires_at ?? null,
         scheduled_tier_change: !!applied?.scheduled_tier_change,
