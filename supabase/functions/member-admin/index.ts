@@ -109,15 +109,12 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
-    // Enforce the one-active-device rule for every administrative operation.
-    const presentedSessionId = tokenSessionId(accessToken);
+    // Verify the current server-side administrator role for every operation.
+    // Administrators may keep multiple concurrent sessions, so they do not use
+    // the ordinary-member single-active-device identifier.
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(authData.user.id);
-    const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
     if (latestAuthError || !latestAuth?.user || latestAuth.user.app_metadata?.role !== "admin") {
       return respond({ error: "현재 관리자 권한이 없습니다." }, 403);
-    }
-    if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
-      return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
     }
     if (latestAuth.user.app_metadata?.must_change_password === true) {
       return respond({ error: "임시 비밀번호를 변경한 뒤 관리자 기능을 이용해 주세요." }, 403);
