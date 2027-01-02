@@ -15,6 +15,7 @@ create table if not exists public.central_save_requests (
 );
 alter table public.central_save_requests enable row level security;
 revoke all on public.central_save_requests from public, anon, authenticated;
+grant all on public.central_save_requests to service_role;
 
 create or replace function public.save_central_generated_batch_v2(
   p_user_id uuid, p_request_id uuid, p_district text, p_method_key text, p_games jsonb
