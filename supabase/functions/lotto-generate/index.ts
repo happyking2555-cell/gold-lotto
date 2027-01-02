@@ -213,11 +213,18 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
-    const presentedSessionId = tokenSessionId(token);
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(user.id);
-    const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
-    if (latestAuthError || !latestAuth?.user || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
-      return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+    if (latestAuthError || !latestAuth?.user) {
+      return respond({ error: "로그인 회원 정보를 확인하지 못했습니다." }, 401);
+    }
+    // Admin sessions are independently valid; single-device enforcement applies
+    // only to ordinary members.
+    if (latestAuth.user.app_metadata?.role !== "admin") {
+      const presentedSessionId = tokenSessionId(token);
+      const currentSessionId = String(latestAuth.user.app_metadata?.gold_active_session_id ?? "");
+      if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+        return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+      }
     }
     // Administrators are exempt from application-level generation caps.
     // Their server-verified role is taken from the freshly fetched Auth record.
