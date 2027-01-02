@@ -86,6 +86,7 @@ begin
       'applied_months', 0,
       'verified_amount', p_verified_amount,
       'credit_balance', v_available_total,
+      'shortfall', v_fee - v_available_total,
       'requested_tier', v_request.requested_tier,
       'insufficient', true
     );
