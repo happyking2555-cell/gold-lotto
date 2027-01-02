@@ -5,7 +5,7 @@ create or replace function public.delete_central_generated_batch_v1(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog
 as $$
 declare
   v_deleted integer := 0;
