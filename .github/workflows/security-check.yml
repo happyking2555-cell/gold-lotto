@@ -1,0 +1,30 @@
+name: Gold Lotto security checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [security-core-server-20270101]
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    name: Edge Function type check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Functions
+        run: |
+          deno check supabase/functions/member-auth/index.ts
+          deno check supabase/functions/member-admin/index.ts
+          deno check supabase/functions/central-storage/index.ts
+          deno check supabase/functions/lotto-generate/index.ts
+      - name: Syntax-check inline browser JavaScript
+        run: python scripts/check-inline-js.py
