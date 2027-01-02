@@ -381,7 +381,7 @@ async function approveAdminMember(phone,tier,period,requestId){
  const difference=calculatePaymentDifference(tier,verifiedAmount);
  const differenceText=formatPaymentDifference(difference);
  const differenceMeaning=difference>0?'부족':difference<0?'초과 입금(잔액)':'정확히 입금';
- if(!window.confirm('회원비 - 실제 입금액 = '+differenceText+' ('+differenceMeaning+')\\n은행 거래내역의 입금자명과 실제 입금액을 확인하셨습니까?'))return;
+ if(!window.confirm('회원비 - 실제 입금액 = '+differenceText+' ('+differenceMeaning+')\n은행 거래내역의 입금자명과 실제 입금액을 확인하셨습니까?'))return;
  const box=document.getElementById('adminStatus');
  if(box)box.textContent='실제 입금액 확인 및 잔액 적용 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period,request_id:requestId,verified_amount:verifiedAmount});
@@ -847,7 +847,7 @@ $('adminAssign')?.addEventListener('click',async()=>{
  const difference=calculatePaymentDifference(tier,verifiedAmount);
  const differenceText=formatPaymentDifference(difference);
  const differenceMeaning=difference>0?'부족':difference<0?'초과 입금(잔액)':'정확히 입금';
- if(!window.confirm('회원이 신청한 회원권이 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'와 일치하는지 확인해 주세요.\\n회원비 - 실제 입금액 = '+differenceText+' ('+differenceMeaning+')\\n실제 입금액을 확인하셨습니까?'))return;
+ if(!window.confirm('회원이 신청한 회원권이 '+({east:'동구',west:'서구',south:'남구',north:'북구'}[tier]||tier)+'와 일치하는지 확인해 주세요.\n회원비 - 실제 입금액 = '+differenceText+' ('+differenceMeaning+')\\n실제 입금액을 확인하셨습니까?'))return;
  $('adminStatus').textContent='회원비와 실제 입금액 비교 중...';
  const {data,error}=await callMemberAdmin({action:'assign',phone,tier,period,verified_amount:verifiedAmount});
  if(error||!data?.success){$('adminStatus').textContent='실패: '+(error?.message||data?.error||'저장 오류');return;}
