@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { checkRateLimit } from "../_shared/rate-limit.ts";
 
 const allowedOrigins = new Set([
   "https://gold-lotto.kr",
@@ -126,6 +127,37 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: adminFetch },
     });
+    const applyRateLimit = async (
+      scope: string,
+      identity: string,
+      limit: number,
+      windowSeconds: number,
+    ) => {
+      try {
+        return await checkRateLimit(admin, serviceKey, scope, identity, limit, windowSeconds);
+      } catch (error) {
+        console.error("member-auth rate limit:", error);
+        return null;
+      }
+    };
+
+    const publicRateLimits: Record<string, { limit: number; windowSeconds: number }> = {
+      login: { limit: 10, windowSeconds: 900 },
+      signup: { limit: 3, windowSeconds: 3600 },
+      reset_request: { limit: 3, windowSeconds: 900 },
+    };
+    const publicLimit = publicRateLimits[String(action)];
+    if (publicLimit) {
+      const rate = await applyRateLimit("auth-" + String(action), phone, publicLimit.limit, publicLimit.windowSeconds);
+      if (!rate) return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+      if (!rate.allowed) {
+        return respond({
+          error: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          retry_after_seconds: rate.retryAfterSeconds,
+        }, 429);
+      }
+    }
+
     if (action === "withdraw") {
       const authorization = req.headers.get("Authorization") ?? "";
       const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -292,6 +324,15 @@ Deno.serve(async (req) => {
       const currentSessionId = String(member.app_metadata?.gold_active_session_id ?? "");
       if (!tokenSessionId || !currentSessionId || tokenSessionId !== currentSessionId) {
         return respond({ error: "로그인 세션이 변경되었습니다. 다시 로그인해 주세요." }, 409);
+      }
+
+      const paymentRate = await applyRateLimit("payment-submit", member.id, 3, 3600);
+      if (!paymentRate) return respond({ error: "요청 제한 서비스를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+      if (!paymentRate.allowed) {
+        return respond({
+          error: "입금 신청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          retry_after_seconds: paymentRate.retryAfterSeconds,
+        }, 429);
       }
 
       const tier = String(body?.tier ?? "");
