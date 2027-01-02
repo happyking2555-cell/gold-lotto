@@ -265,19 +265,23 @@ Deno.serve(async (req) => {
       if (tokenError || !tokenData.user) return respond({ active: false }, 401);
       const { data: latestData, error: latestError } = await admin.auth.admin.getUserById(tokenData.user.id);
       if (latestError || !latestData.user) return respond({ active: false }, 401);
-      let tokenSession = "";
-      try {
-        const encodedClaims = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-        const tokenClaims = JSON.parse(atob(encodedClaims.padEnd(Math.ceil(encodedClaims.length / 4) * 4, "=")));
-        tokenSession = tokenClaims.app_metadata?.gold_active_session_id ?? "";
-      } catch {
-        return respond({ active: false }, 401);
-      }
-      const latestSession = latestData.user.app_metadata?.gold_active_session_id;
-      if (!tokenSession || !latestSession || tokenSession !== latestSession) {
-        return respond({ active: false, error: "다른 기기에서 로그인하여 현재 기기의 접속이 종료되었습니다." }, 409);
-      }
       const member = latestData.user;
+      // Administrators may keep multiple concurrent sessions. Ordinary members
+      // must present the one currently registered active-session identifier.
+      if (member.app_metadata?.role !== "admin") {
+        let tokenSession = "";
+        try {
+          const encodedClaims = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+          const tokenClaims = JSON.parse(atob(encodedClaims.padEnd(Math.ceil(encodedClaims.length / 4) * 4, "=")));
+          tokenSession = tokenClaims.app_metadata?.gold_active_session_id ?? "";
+        } catch {
+          return respond({ active: false }, 401);
+        }
+        const latestSession = member.app_metadata?.gold_active_session_id;
+        if (!tokenSession || !latestSession || tokenSession !== latestSession) {
+          return respond({ active: false, error: "다른 기기에서 로그인하여 현재 기기의 접속이 종료되었습니다." }, 409);
+        }
+      }
       if (member.app_metadata?.role !== "admin") {
         const planStatus = member.app_metadata?.member_plan_status;
         if (planStatus !== "approved") {
@@ -445,18 +449,17 @@ Deno.serve(async (req) => {
         const payload = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
         presentedSessionId = String(JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="))).app_metadata?.gold_active_session_id ?? "");
       } catch { return respond({ error: "로그인 세션을 확인해 주세요." }, 401); }
+      const isAdmin = currentUser.app_metadata?.role === "admin";
       const currentSessionId = String(currentUser.app_metadata?.gold_active_session_id ?? "");
-      if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+      if (!isAdmin && (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId)) {
         return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
       }
       if (!currentUser.app_metadata?.must_change_password) return respond({ error: "비밀번호 변경이 필요한 계정이 아닙니다." }, 403);
+      const nextAppMetadata = { ...(currentUser.app_metadata ?? {}), must_change_password: false };
+      if (!isAdmin) nextAppMetadata.gold_active_session_id = crypto.randomUUID();
       const { error } = await admin.auth.admin.updateUserById(currentUser.id, {
         password: newPassword,
-        app_metadata: {
-          ...(currentUser.app_metadata ?? {}),
-          must_change_password: false,
-          gold_active_session_id: crypto.randomUUID(),
-        },
+        app_metadata: nextAppMetadata,
       });
       if (error) return respond({ error: "새 비밀번호 저장에 실패했습니다. 다시 시도해 주세요." }, 500);
       return respond({ success: true, message: "비밀번호가 변경되었습니다. 다시 로그인해 주세요." });
@@ -593,15 +596,19 @@ Deno.serve(async (req) => {
       return respond({ error: "로그인 회원정보 동기화에 실패했습니다. 운영자에게 문의해 주세요." }, 500);
     }
 
-    const activeSessionId = crypto.randomUUID();
     const { data: latestBeforeSession, error: latestBeforeSessionError } = await admin.auth.admin.getUserById(signedIn.user.id);
     if (latestBeforeSessionError || !latestBeforeSession?.user) return respond({ error: "로그인 보안 정보를 저장하지 못했습니다. 다시 로그인해 주세요." }, 500);
-    const { error: sessionSaveError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
-      app_metadata: { ...(latestBeforeSession.user.app_metadata ?? {}), gold_active_session_id: activeSessionId },
-    });
-    if (sessionSaveError) {
-      console.error("member-auth active session update:", sessionSaveError.message);
-      return respond({ error: "로그인 보안 정보를 저장하지 못했습니다. 다시 로그인해 주세요." }, 500);
+    // Only ordinary members rotate the single active-session ID. Admin logins
+    // intentionally do not invalidate sessions opened on other devices.
+    if (latestBeforeSession.user.app_metadata?.role !== "admin") {
+      const activeSessionId = crypto.randomUUID();
+      const { error: sessionSaveError } = await admin.auth.admin.updateUserById(signedIn.user.id, {
+        app_metadata: { ...(latestBeforeSession.user.app_metadata ?? {}), gold_active_session_id: activeSessionId },
+      });
+      if (sessionSaveError) {
+        console.error("member-auth active session update:", sessionSaveError.message);
+        return respond({ error: "로그인 보안 정보를 저장하지 못했습니다. 다시 로그인해 주세요." }, 500);
+      }
     }
     const sessionRefresh = await publicClient.auth.signInWithPassword({ phone, password });
     if (sessionRefresh.error || !sessionRefresh.data.session || !sessionRefresh.data.user) {
