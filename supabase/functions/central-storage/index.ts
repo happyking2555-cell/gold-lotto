@@ -137,15 +137,32 @@ Deno.serve(async (req) => {
       // methods only for genuinely new requests, while completed retries still replay.
       const { data: method, error: methodError } = await admin.from("central_generation_methods")
         .select("method_key,method_label,district").eq("method_key", methodKey).maybeSingle();
-      const methodDistrictIndex = districts.indexOf(String(method?.district ?? ""));
+      if (methodError || !method || districts.indexOf(String(method.district ?? "")) < 0) {
+        return reply({ error: "생성 방법 정보를 확인해 주세요." }, 403);
+      }
+      // Reuse the original district for an already accepted request. This keeps
+      // retries stable after a member's tier changes, without granting new saves
+      // under an expired or downgraded entitlement.
+      let retryDistrict = "";
+      const { data: priorRequest, error: priorRequestError } = await admin.from("central_save_requests")
+        .select("request_payload").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
+      if (priorRequestError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
+      if (priorRequest?.request_payload && districts.includes(String(priorRequest.request_payload.district ?? ""))) {
+        retryDistrict = String(priorRequest.request_payload.district);
+      } else {
+        const { data: legacyBatch, error: legacyError } = await admin.from("central_generated_batches")
+          .select("district").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
+        if (legacyError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
+        if (legacyBatch && districts.includes(String(legacyBatch.district ?? ""))) retryDistrict = String(legacyBatch.district);
+      }
+      const methodDistrictIndex = districts.indexOf(String(method.district));
       const memberDistrictIndex = districts.indexOf(tier);
-      if (methodError || !method || methodDistrictIndex < 0 ||
-          (!isAdmin && methodDistrictIndex > memberDistrictIndex)) {
+      if (!retryDistrict && !isAdmin && methodDistrictIndex > memberDistrictIndex) {
         return reply({ error: "현재 회원권에서 사용할 수 없는 생성 방법입니다." }, 403);
       }
-      // Administrators save under the method's configured district; ordinary
-      // members save under their approved tier and remain cumulatively restricted.
-      const saveDistrict = isAdmin ? String(method.district) : tier;
+      // Admin saves under the configured method district; ordinary new saves use
+      // their approved tier. Completed retries retain the original request district.
+      const saveDistrict = retryDistrict || (isAdmin ? String(method.district) : tier);
       if (!Array.isArray(games) || games.length < 1 || games.length > 100) {
         return reply({ error: "한 번에 1~100게임만 저장할 수 있습니다." }, 400);
       }
