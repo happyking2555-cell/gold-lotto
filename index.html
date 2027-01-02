@@ -734,7 +734,7 @@ async function callMemberAuth(action){
 }
 async function memberSignup(){return callMemberAuth('signup')}
 async function memberLogin(){return callMemberAuth('login')}
-async function memberLogout(){if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)authMessage('로그아웃 실패: '+error.message)}}
+async function memberLogout(){if(supabaseClient){const scope=currentMember?.app_metadata?.role==='admin'?'local':'global';const {error}=await supabaseClient.auth.signOut({scope});if(error)authMessage('로그아웃 실패: '+error.message)}}
 async function memberWithdraw(){
  if(!supabaseClient||!currentMember){authMessage('로그인 상태를 확인해 주세요.','login');return}
  if(currentMember.app_metadata?.role==='admin'){alert('관리자 계정은 회원 탈퇴 기능으로 삭제할 수 없습니다.');return}
