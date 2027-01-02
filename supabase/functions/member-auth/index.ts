@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
       let tokenSession = "";
       try {
         const encodedClaims = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-        const tokenClaims = JSON.parse(atob(encodedClaims));
+        const tokenClaims = JSON.parse(atob(encodedClaims.padEnd(Math.ceil(encodedClaims.length / 4) * 4, "=")));
         tokenSession = tokenClaims.app_metadata?.gold_active_session_id ?? "";
       } catch {
         return reply({ active: false }, 401);
