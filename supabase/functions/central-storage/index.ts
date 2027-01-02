@@ -169,6 +169,30 @@ Deno.serve(async (req) => {
       if (error) return reply({ error: "중앙 저장 삭제에 실패했습니다: " + error.message }, 500);
       return reply({ success: true });
     }
+    if (action === "delete_game") {
+      if (isAdmin) return reply({ error: "관리자 계정에는 회원별 중앙 저장 권한이 연결되어 있지 않습니다." }, 403);
+      if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
+        return reply({ error: "유효한 회원만 중앙 저장 자료를 관리할 수 있습니다." }, 403);
+      }
+      const { data: subscription, error: subError } = await admin.from("member_subscriptions")
+        .select("tier,expires_at").eq("user_id", user.id).maybeSingle();
+      if (subError || !subscription || !districts.includes(String(subscription.tier ?? "")) ||
+          !subscription.expires_at || new Date(subscription.expires_at).getTime() <= Date.now()) {
+        return reply({ error: "회원 이용기간이 만료되어 중앙 저장 자료를 변경할 수 없습니다." }, 403);
+      }
+      const id = String(body?.id ?? "");
+      const index = Number(body?.game_index);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+          !Number.isInteger(index) || index < 0 || index > 99) {
+        return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
+      }
+      const { data, error } = await admin.rpc("delete_central_generated_game_v1", {
+        p_user_id: user.id, p_batch_id: id, p_game_index: index,
+      });
+      if (error) return reply({ error: error.message || "선택 번호 삭제에 실패했습니다." }, 409);
+      return reply({ success: true, ...data });
+    }
+
     return reply({ error: "요청을 확인해 주세요." }, 400);
   } catch (error) {
     console.error("central-storage error:", error);
