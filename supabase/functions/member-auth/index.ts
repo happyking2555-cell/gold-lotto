@@ -208,10 +208,21 @@ Deno.serve(async (req) => {
         return reply({ active: false, error: "다른 기기에서 로그인하여 현재 기기의 접속이 종료되었습니다." }, 409);
       }
       const member = latestData.user;
-      if (member.app_metadata?.role !== "admin" && member.app_metadata?.member_plan_status === "approved") {
+      if (member.app_metadata?.role !== "admin") {
+        const planStatus = member.app_metadata?.member_plan_status;
+        if (planStatus !== "approved") {
+          return reply({ active: false, expired: planStatus === "retained", error: "회원권 이용 승인이 유효하지 않습니다." }, 403);
+        }
         const { data: subscription, error: subscriptionError } = await admin.from("member_subscriptions")
           .select("expires_at,next_tier,next_starts_at,next_expires_at").eq("user_id", member.id).maybeSingle();
-        if (!subscriptionError && subscription?.next_tier && subscription?.next_starts_at &&
+        if (subscriptionError) {
+          console.error("member-auth subscription check:", member.id, subscriptionError.message);
+          return reply({ active: false, error: "회원권 이용기간을 확인하지 못했습니다." }, 503);
+        }
+        if (!subscription?.expires_at) {
+          return reply({ active: false, expired: true, error: "유효한 회원권 이용기간이 없습니다." }, 403);
+        }
+        if (subscription.next_tier && subscription.next_starts_at &&
             new Date(subscription.next_starts_at).getTime() <= Date.now()) {
           const { error: promoteError } = await admin.from("member_subscriptions").update({
             tier: subscription.next_tier,
@@ -222,20 +233,22 @@ Deno.serve(async (req) => {
             next_expires_at: null,
             updated_at: new Date().toISOString(),
           }).eq("user_id", member.id);
-          if (promoteError) console.error("member-auth promote scheduled tier:", member.id, promoteError.message);
-          else {
-            subscription.expires_at = subscription.next_expires_at;
-            subscription.next_tier = null;
-            subscription.next_starts_at = null;
-            subscription.next_expires_at = null;
+          if (promoteError) {
+            console.error("member-auth promote scheduled tier:", member.id, promoteError.message);
+            return reply({ active: false, error: "예약된 회원권 변경을 확인하지 못했습니다." }, 503);
           }
+          subscription.expires_at = subscription.next_expires_at;
+          subscription.next_tier = null;
+          subscription.next_starts_at = null;
+          subscription.next_expires_at = null;
         }
-        const expiryMs = subscription?.expires_at ? new Date(subscription.expires_at).getTime() : 0;
-        if (!subscriptionError && expiryMs > 0 && expiryMs <= Date.now()) {
+        const expiryMs = new Date(subscription.expires_at).getTime();
+        if (!Number.isFinite(expiryMs) || expiryMs <= Date.now()) {
           const { error: retainError } = await admin.auth.admin.updateUserById(member.id, {
             app_metadata: { ...(member.app_metadata ?? {}), member_plan_status: "retained" },
           });
           if (retainError) console.error("member-auth retain expired member:", member.id, retainError.message);
+          return reply({ active: false, expired: true, error: "회원권 이용기간이 만료되었습니다." }, 403);
         }
       }
       return reply({ active: true });
