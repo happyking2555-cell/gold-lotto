@@ -17,7 +17,10 @@ begin
       raise exception '관리자 권한은 해제할 수 없습니다.' using errcode = '42501';
     end if;
   end if;
-  return case when tg_op = 'DELETE' then old else new end;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $$;
 
