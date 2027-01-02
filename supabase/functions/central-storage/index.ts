@@ -95,7 +95,10 @@ Deno.serve(async (req) => {
       delete_game: { limit: 30, windowSeconds: 60 },
     };
     const centralLimit = centralLimits[action];
-    if (centralLimit) {
+    // Administrators are exempt from application-level request caps for
+    // unrestricted management of all districts and Central storage.
+    // Ordinary members retain per-action limits.
+    if (centralLimit && !isAdmin) {
       try {
         const rate = await checkRateLimit(admin, serviceKey, "central-" + action, user.id, centralLimit.limit, centralLimit.windowSeconds);
         if (!rate.allowed) return respond({ error: "중앙 저장 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.", retry_after_seconds: rate.retryAfterSeconds }, 429);
