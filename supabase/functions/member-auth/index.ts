@@ -455,8 +455,9 @@ Deno.serve(async (req) => {
         return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
       }
       if (!currentUser.app_metadata?.must_change_password) return respond({ error: "비밀번호 변경이 필요한 계정이 아닙니다." }, 403);
-      const nextAppMetadata = { ...(currentUser.app_metadata ?? {}), must_change_password: false };
-      if (!isAdmin) nextAppMetadata.gold_active_session_id = crypto.randomUUID();
+      const nextAppMetadata = isAdmin
+        ? { ...(currentUser.app_metadata ?? {}), must_change_password: false }
+        : { ...(currentUser.app_metadata ?? {}), must_change_password: false, gold_active_session_id: crypto.randomUUID() };
       const { error } = await admin.auth.admin.updateUserById(currentUser.id, {
         password: newPassword,
         app_metadata: nextAppMetadata,
