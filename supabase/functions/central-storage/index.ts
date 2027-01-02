@@ -132,8 +132,11 @@ Deno.serve(async (req) => {
       if (!/^[a-z][a-z0-9_]{2,63}$/.test(methodKey)) {
         return reply({ error: "생성 방법 정보를 확인해 주세요." }, 400);
       }
+      // Read the method's configured district even when it has since been disabled.
+      // The database RPC first checks the idempotency ledger; it rejects disabled
+      // methods only for genuinely new requests, while completed retries still replay.
       const { data: method, error: methodError } = await admin.from("central_generation_methods")
-        .select("method_key,method_label,district").eq("method_key", methodKey).eq("active", true).maybeSingle();
+        .select("method_key,method_label,district").eq("method_key", methodKey).maybeSingle();
       const methodDistrictIndex = districts.indexOf(String(method?.district ?? ""));
       const memberDistrictIndex = districts.indexOf(tier);
       if (methodError || !method || methodDistrictIndex < 0 ||
@@ -181,11 +184,15 @@ Deno.serve(async (req) => {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
         return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
       }
-      let deleteQuery = admin.from("central_generated_batches").delete().eq("id", id);
-      if (!isAdmin) deleteQuery = deleteQuery.eq("user_id", user.id);
-      const { error } = await deleteQuery;
-      if (error) return reply({ error: "중앙 저장 삭제에 실패했습니다: " + error.message }, 500);
-      return reply({ success: true });
+      const targetUserId = isAdmin ? String(body?.user_id ?? "") : user.id;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+        return reply({ error: "삭제할 회원 정보를 확인해 주세요." }, 400);
+      }
+      const { data, error } = await admin.rpc("delete_central_generated_batch_v1", {
+        p_user_id: targetUserId, p_batch_id: id,
+      });
+      if (error) return reply({ error: "중앙 저장 삭제에 실패했습니다: " + error.message }, 409);
+      return reply({ success: true, ...data });
     }
     if (action === "delete_game") {
       if (!isAdmin && (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true)) {
