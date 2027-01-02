@@ -4,7 +4,7 @@ export type RateLimitResult = {
 };
 
 export async function checkRateLimit(
-  admin: { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: any; error: any }> },
+  admin: any,
   secret: string,
   scope: string,
   identity: string,
