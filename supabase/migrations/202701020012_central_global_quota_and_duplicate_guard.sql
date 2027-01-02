@@ -10,8 +10,8 @@ returns text
 language sql
 immutable
 strict
-set search_path = public
-as $$
+set search_path = pg_catalog
+as $
   select string_agg(n::text, ',' order by n)
     from (
       select (value #>> '{}')::integer as n
