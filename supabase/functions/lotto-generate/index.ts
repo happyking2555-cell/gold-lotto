@@ -205,6 +205,9 @@ Deno.serve(async (req) => {
     // Authorization decisions must use the latest server-side account metadata,
     // not potentially stale app_metadata embedded in the presented JWT.
     const currentUser = latestAuth.user;
+    if (currentUser.app_metadata?.must_change_password === true) {
+      return reply({ error: "임시 비밀번호를 변경한 뒤 번호 생성을 이용해 주세요." }, 403);
+    }
 
     const body = await req.json();
     const methodKey = String(body?.method_key ?? "");
