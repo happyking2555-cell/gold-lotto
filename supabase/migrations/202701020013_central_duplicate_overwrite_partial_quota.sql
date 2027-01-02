@@ -3,6 +3,19 @@
 alter table public.central_generated_batches
   add column if not exists response_payload jsonb;
 
+-- Persist every completed request, including requests that save zero games.
+-- This makes retries deterministic even when the 100-game quota was full.
+create table if not exists public.central_save_requests (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  request_id uuid not null,
+  request_payload jsonb not null,
+  response_payload jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, request_id)
+);
+alter table public.central_save_requests enable row level security;
+revoke all on public.central_save_requests from public, anon, authenticated;
+
 create or replace function public.save_central_generated_batch_v2(
   p_user_id uuid, p_request_id uuid, p_district text, p_method_key text, p_games jsonb
 ) returns jsonb
@@ -12,6 +25,7 @@ set search_path = public, auth
 as $$
 declare
   v_existing public.central_generated_batches%rowtype;
+  v_saved_request public.central_save_requests%rowtype;
   v_batch public.central_generated_batches%rowtype;
   v_total integer := 0;
   v_capacity integer := 0;
@@ -68,6 +82,19 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
 
+  -- The request ledger is authoritative, including zero-save and overflow results.
+  select * into v_saved_request from public.central_save_requests
+   where user_id = p_user_id and request_id = p_request_id;
+  if found then
+    if v_saved_request.request_payload <> jsonb_build_object(
+      'district',p_district,'method_key',p_method_key,'games',p_games
+    ) then
+      raise exception '같은 요청 식별자로 다른 내용이 전송되었습니다.' using errcode = '22023';
+    end if;
+    return v_saved_request.response_payload || jsonb_build_object('duplicate_retry',true);
+  end if;
+
+  -- Backward compatibility for batches created before the request ledger existed.
   select * into v_existing from public.central_generated_batches
    where user_id = p_user_id and request_id = p_request_id;
   if found then
@@ -75,13 +102,21 @@ begin
        or coalesce(v_existing.request_payload, v_existing.games) <> p_games then
       raise exception '같은 요청 식별자로 다른 내용이 전송되었습니다.' using errcode = '22023';
     end if;
-    if v_existing.response_payload is not null then return v_existing.response_payload; end if;
-    select coalesce(sum(game_count),0)::integer into v_total
-      from public.central_generated_batches where user_id = p_user_id;
-    return jsonb_build_object('success',true,'duplicate_retry',true,
-      'batch_id',v_existing.id,'saved_games',v_existing.game_count,
-      'overwritten_games',0,'unsaved_games','[]'::jsonb,
-      'member_total_games',v_total,'remaining_games',greatest(0,100-v_total),'limit',100);
+    if v_existing.response_payload is not null then
+      v_response := v_existing.response_payload;
+    else
+      select coalesce(sum(game_count),0)::integer into v_total
+        from public.central_generated_batches where user_id = p_user_id;
+      v_response := jsonb_build_object('success',true,'duplicate_retry',true,
+        'batch_id',v_existing.id,'saved_games',v_existing.game_count,
+        'overwritten_games',0,'duplicate_games',0,'unsaved_games','[]'::jsonb,
+        'member_total_games',v_total,'remaining_games',greatest(0,100-v_total),'limit',100);
+    end if;
+    insert into public.central_save_requests(user_id,request_id,request_payload,response_payload)
+    values(p_user_id,p_request_id,
+      jsonb_build_object('district',p_district,'method_key',p_method_key,'games',p_games),
+      v_response);
+    return v_response;
   end if;
 
   -- A repeated combination is removed from its previous batch, regardless of district.
@@ -150,6 +185,13 @@ begin
     update public.central_generated_batches set response_payload = v_response
      where id = v_existing.id;
   end if;
+
+  -- Always record the response, even when saved_games = 0 and every game
+  -- remains in unsaved_games because the member quota is full.
+  insert into public.central_save_requests(user_id,request_id,request_payload,response_payload)
+  values(p_user_id,p_request_id,
+    jsonb_build_object('district',p_district,'method_key',p_method_key,'games',p_games),
+    v_response);
   return v_response;
 end;
 $$;
