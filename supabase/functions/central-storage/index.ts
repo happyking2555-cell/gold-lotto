@@ -188,13 +188,15 @@ Deno.serve(async (req) => {
         }
       }
       const id = String(body?.id ?? "");
+      const targetUserId = isAdmin ? String(body?.user_id ?? "") : user.id;
       const index = Number(body?.game_index);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId) ||
           !Number.isInteger(index) || index < 0 || index > 99) {
         return reply({ error: "삭제할 저장 번호를 확인해 주세요." }, 400);
       }
       const { data, error } = await admin.rpc("delete_central_generated_game_v1", {
-        p_user_id: user.id, p_batch_id: id, p_game_index: index,
+        p_user_id: targetUserId, p_batch_id: id, p_game_index: index,
       });
       if (error) return reply({ error: error.message || "선택 번호 삭제에 실패했습니다." }, 409);
       return reply({ success: true, ...data });
