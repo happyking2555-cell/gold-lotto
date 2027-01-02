@@ -129,9 +129,8 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Look up this user's own request before checking current membership. A
-      // completed request may be replayed after expiry/downgrade, but the RPC
-      // compares the complete original payload and cannot create a new save here.
+      // Look up this user's own request for idempotency, but membership and expiry
+      // are enforced below before either a new save or a replay is processed.
       const { data: priorRequest, error: priorRequestError } = await admin.from("central_save_requests")
         .select("request_payload").eq("user_id", user.id).eq("request_id", requestId).maybeSingle();
       if (priorRequestError) return reply({ error: "이전 저장 요청을 확인하지 못했습니다." }, 500);
@@ -154,7 +153,7 @@ Deno.serve(async (req) => {
 
       let tier = "";
       let methodDistrict = "";
-      if (!isAdmin && !isRetry) {
+      if (!isAdmin) {
         if (currentUser.app_metadata?.member_plan_status !== "approved" || currentUser.app_metadata?.member_plan_activated !== true) {
           return reply({ error: "승인된 회원만 중앙에 저장할 수 있습니다." }, 403);
         }
@@ -168,8 +167,8 @@ Deno.serve(async (req) => {
         }
       }
 
-      // A completed request needs no current method configuration: the SQL
-      // request ledger is checked first and verifies the exact payload.
+      // A completed request needs no current method configuration, but it still
+      // passes the current membership and expiry gate above.
       if (!isRetry) {
         const { data: method, error: methodError } = await admin.from("central_generation_methods")
           .select("method_key,method_label,district").eq("method_key", methodKey).maybeSingle();
