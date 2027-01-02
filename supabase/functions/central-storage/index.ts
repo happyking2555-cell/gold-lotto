@@ -71,15 +71,22 @@ Deno.serve(async (req) => {
       global: { fetch: adminFetch },
     });
     // Enforce the one-active-device rule on the server, not only in the browser.
-    const presentedSessionId = tokenSessionId(token);
     const { data: latestAuth, error: latestAuthError } = await admin.auth.admin.getUserById(user.id);
-    const currentSessionId = String(latestAuth?.user?.app_metadata?.gold_active_session_id ?? "");
-    if (latestAuthError || !latestAuth?.user || !presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
-      return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+    if (latestAuthError || !latestAuth?.user) {
+      return respond({ error: "로그인 회원 정보를 확인하지 못했습니다." }, 401);
     }
     // Authorization decisions must use the latest server-side account metadata,
     // not potentially stale app_metadata embedded in the presented JWT.
     const currentUser = latestAuth.user;
+    // Admin sessions are independently valid; single-device enforcement applies
+    // only to ordinary members.
+    if (currentUser.app_metadata?.role !== "admin") {
+      const presentedSessionId = tokenSessionId(token);
+      const currentSessionId = String(currentUser.app_metadata?.gold_active_session_id ?? "");
+      if (!presentedSessionId || !currentSessionId || presentedSessionId !== currentSessionId) {
+        return respond({ error: "다른 기기에서 로그인했거나 세션이 만료되었습니다. 다시 로그인해 주세요." }, 409);
+      }
+    }
     if (currentUser.app_metadata?.must_change_password === true) {
       return respond({ error: "임시 비밀번호를 변경한 뒤 중앙 저장 기능을 이용해 주세요." }, 403);
     }
