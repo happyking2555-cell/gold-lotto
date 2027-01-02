@@ -348,7 +348,7 @@ function adminMemberMarkup(m,index){
  const amounts={east_month:5000,west_month:10000,south_month:50000,north_month:100000};
  const requestedTier=m.requested_tier||sub?.next_tier||sub?.tier||'';
  const period=m.requested_period||(['east','west','south','north'].includes(requestedTier)?requestedTier+'_month':'');
- const feePeriod=sub?.tier?sub.tier+'_month':period;
+ const feePeriod=period;
  const amount=amounts[feePeriod]||0;
  const money=(amount?amount.toLocaleString('ko-KR')+'원':'확인 필요')+
   (m.declared_amount?(m.payment_status==='verified'?' · 확인 '+Number(m.verified_amount||0).toLocaleString('ko-KR')+'원':' · 신청 '+Number(m.declared_amount).toLocaleString('ko-KR')+'원'):'');
