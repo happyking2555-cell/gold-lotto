@@ -1,5 +1,10 @@
 -- Gold Lotto: preserve every saved game across tier changes, use one global 100-game
 -- quota per member, and skip exact duplicate combinations across all districts.
+-- Keep the original request separately because the stored games may be filtered
+-- for duplicates; this makes safe retries deterministic.
+alter table public.central_generated_batches
+  add column if not exists request_payload jsonb;
+
 create or replace function public.gold_lotto_game_key(p_game jsonb)
 returns text
 language sql
@@ -81,7 +86,7 @@ begin
     -- successful retry; otherwise a client could receive a misleading result.
     if v_existing.district <> p_district
        or v_existing.method_key <> p_method_key
-       or v_existing.games <> p_games then
+       or coalesce(v_existing.request_payload, v_existing.games) <> p_games then
       raise exception '같은 요청 식별자로 다른 내용이 전송되었습니다.' using errcode = '22023';
     end if;
     select coalesce(sum(game_count),0)::integer into v_total
@@ -119,9 +124,9 @@ begin
   end if;
 
   if jsonb_array_length(v_filtered_games) > 0 then
-    insert into public.central_generated_batches(user_id,request_id,district,method_key,method_label,games,game_count)
+    insert into public.central_generated_batches(user_id,request_id,district,method_key,method_label,games,game_count,request_payload)
     values(p_user_id,p_request_id,p_district,p_method_key,v_method.method_label,
-      v_filtered_games,jsonb_array_length(v_filtered_games))
+      v_filtered_games,jsonb_array_length(v_filtered_games),p_games)
     returning * into v_existing;
   end if;
 
