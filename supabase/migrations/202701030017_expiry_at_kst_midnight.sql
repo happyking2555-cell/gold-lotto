@@ -1,3 +1,15 @@
+-- Normalize existing membership deadlines to the start of their displayed KST expiry date.
+-- Preserve the calendar date; only remove any accidental time-of-day component.
+update public.member_subscriptions
+   set expires_at = date_trunc('day', expires_at + interval '9 hours') - interval '9 hours'
+ where expires_at is not null
+   and expires_at <> date_trunc('day', expires_at + interval '9 hours') - interval '9 hours';
+
+update public.member_subscriptions
+   set next_expires_at = date_trunc('day', next_expires_at + interval '9 hours') - interval '9 hours'
+ where next_expires_at is not null
+   and next_expires_at <> date_trunc('day', next_expires_at + interval '9 hours') - interval '9 hours';
+
 -- Gold Lotto: align server expiry timestamp with KST midnight.
 -- The expiry date is inclusive as a displayed date, but access ends at its start:
 -- the previous calendar day at 24:00 KST.
