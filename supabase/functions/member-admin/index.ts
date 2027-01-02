@@ -35,7 +35,7 @@ function isAdminAccount(user: any): boolean {
 function tokenSessionId(token: string): string {
   try {
     const payload = token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
-    const claims = JSON.parse(atob(payload));
+    const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "=")));
     return String(claims.app_metadata?.gold_active_session_id ?? "");
   } catch { return ""; }
 }
